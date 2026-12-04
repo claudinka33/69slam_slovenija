@@ -1888,9 +1888,9 @@ function Inventory({ stock, reload }) {
         Skupina: groupName(r.gk), "Šifra (SKU)": r.sku, Artikel: r.name, Vrsta: r.type || "", Velikost: r.size,
         "Stanje v sistemu": r.stock, "Prešteto": has ? cnt : "neprešteto", Razlika: diff,
         "Nabavna cena / kos (€, brez DDV)": e2(pr.cost),
+        "Knjižna vrednost (€, nabavna)": has && pr.cost != null ? e2(r.stock * pr.cost) : null,
         "Vrednost razlike (€, nabavna)": diff != null && pr.cost != null ? e2(diff * pr.cost) : null,
         "Vrednost preštete zaloge (€, nabavna)": has && pr.cost != null ? e2(cnt * pr.cost) : null,
-        "Prodajna cena (€, z DDV)": e2(pr.price),
       };
     });
     const diffs = rows.filter((r) => r.Razlika);
@@ -1905,8 +1905,11 @@ function Inventory({ stock, reload }) {
       ["Popis izvedla", "Katarina Žuvić"],
       ["Odgovorna oseba", "Claudia Seidl"],
       [],
+      ["VSE VREDNOSTI SO PO NABAVNIH CENAH (brez DDV)"],
+      [],
       ["", "Velikosti (SKU)", "Kosov", "Nabavna vrednost (€, brez DDV)"],
-      ["Prešteto skupaj", counted.length, sum(counted, "Prešteto"), sum(counted, "Vrednost preštete zaloge (€, nabavna)")],
+      ["Knjižno stanje (po evidenci) – preštete velikosti", counted.length, sum(counted, "Stanje v sistemu"), sum(counted, "Knjižna vrednost (€, nabavna)")],
+      ["Dejansko stanje (po popisu)", counted.length, sum(counted, "Prešteto"), sum(counted, "Vrednost preštete zaloge (€, nabavna)")],
       ["Viški (+)", plus.length, sum(plus, "Razlika"), sum(plus, "Vrednost razlike (€, nabavna)")],
       ["Manjki (−)", minus.length, sum(minus, "Razlika"), sum(minus, "Vrednost razlike (€, nabavna)")],
       ["NETO razlika", diffs.length, sum(diffs, "Razlika"), sum(diffs, "Vrednost razlike (€, nabavna)")],
@@ -1923,7 +1926,7 @@ function Inventory({ stock, reload }) {
     const ws0 = XLSX.utils.aoa_to_sheet(povzetek);
     ws0["!cols"] = [{ wch: 48 }, { wch: 18 }, { wch: 26 }, { wch: 30 }];
     XLSX.utils.book_append_sheet(wb, ws0, "Povzetek");
-    const cols = [{ wch: 14 }, { wch: 16 }, { wch: 26 }, { wch: 40 }, { wch: 9 }, { wch: 10 }, { wch: 10 }, { wch: 9 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 12 }];
+    const cols = [{ wch: 14 }, { wch: 16 }, { wch: 26 }, { wch: 40 }, { wch: 9 }, { wch: 10 }, { wch: 10 }, { wch: 9 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
     const ws1 = XLSX.utils.json_to_sheet([...plus, ...minus]); ws1["!cols"] = cols;
     XLSX.utils.book_append_sheet(wb, ws1, "Razlike");
     const ws2 = XLSX.utils.json_to_sheet(rows); ws2["!cols"] = cols;
@@ -2165,7 +2168,6 @@ function Inventory({ stock, reload }) {
             <div style={{ fontSize: 12.5, color: "var(--a-muted)", fontWeight: 700 }}>{title}</div>
             <div style={{ fontSize: 26, fontWeight: 800, color }}>{q} kos</div>
             <div style={{ fontSize: 13 }}>nabavna: <b style={{ color }}>{eur(c)}</b></div>
-            <div style={{ fontSize: 13, color: "var(--a-muted)" }}>prodajna: {eur(p)}</div>
           </div>
         );
         return (
@@ -2183,7 +2185,7 @@ function Inventory({ stock, reload }) {
               {netC > 0 ? `✓ Inventura je v plusu: +${eur(netC)} po nabavni vrednosti.` : netC < 0 ? `Inventura je v minusu: −${eur(-netC)} po nabavni vrednosti.` : "Inventura je na ničli."}
             </div>
             {result.noCost > 0 && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>⚠️ {result.noCost} artiklov z razliko nima vpisane nabavne cene — v vrednosti niso upoštevani (Cenik & RVC).</div>}
-            <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Nabavna vrednost je brez DDV, prodajna z DDV (redna cena, brez popustov). Ročni vnosi (šifre, ki jih ni v CMS) niso vključeni.</div>
+            <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Vse vrednosti so po nabavnih cenah, brez DDV. Ročni vnosi (šifre, ki jih ni v CMS) niso vključeni.</div>
           </div>
         );
       })()}
