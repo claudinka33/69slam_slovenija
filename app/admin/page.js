@@ -1874,23 +1874,33 @@ function Inventory({ stock, reload }) {
     return () => { clearTimeout(id); window.removeEventListener("afterprint", done); };
   }, [printing]);
 
-  // ---- Excel za računovodstvo: povzetek + razlike + celoten popis (z nabavno vrednostjo) ----
-  async function exportAccounting() {
-    const XLSX = await import("xlsx");
-    const today = new Date().toLocaleDateString("sl-SI", { timeZone: "Europe/Ljubljana" });
-    const e2 = (c) => (c == null ? null : Math.round(c) / 100);
-    const rows = allRows.map((r) => {
+  // ---- Izpis za računovodstvo (Excel + PDF) iz posnetka; isti posnetek gre v arhiv ----
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [archive, setArchive] = useState([]);
+  const loadArchive = async () => { const d = await getJSON("/api/admin/inventura/arhiv"); if (d?.ok) setArchive(d.list || []); };
+  useEffect(() => { loadArchive(); }, []);
+  const todaySl = () => new Date().toLocaleDateString("sl-SI", { timeZone: "Europe/Ljubljana", day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\s/g, "");
+  function snapshotItems() {
+    return allRows.map((r) => {
       const pr = prices[r.code] || {};
       const has = counts[r.sku] !== undefined && counts[r.sku] !== "";
-      const cnt = has ? parseInt(counts[r.sku], 10) : null;
-      const diff = has ? cnt - r.stock : null;
+      return { grp: groupName(r.gk), sku: r.sku, name: r.name, type: r.type || "", size: r.size, stock: r.stock,
+        counted: has ? parseInt(counts[r.sku], 10) : null, cost: pr.cost == null ? null : Math.round(pr.cost) / 100 };
+    });
+  }
+  async function buildAccountingXlsx(items, date) {
+    const XLSX = await import("xlsx");
+    const r2 = (v) => (v == null ? null : Math.round(v * 100) / 100);
+    const rows = items.map((it) => {
+      const has = it.counted != null;
+      const diff = has ? it.counted - it.stock : null;
       return {
-        Skupina: groupName(r.gk), "Šifra (SKU)": r.sku, Artikel: r.name, Vrsta: r.type || "", Velikost: r.size,
-        "Stanje v sistemu": r.stock, "Prešteto": has ? cnt : "neprešteto", Razlika: diff,
-        "Nabavna cena / kos (€, brez DDV)": e2(pr.cost),
-        "Knjižna vrednost (€, nabavna)": has && pr.cost != null ? e2(r.stock * pr.cost) : null,
-        "Vrednost razlike (€, nabavna)": diff != null && pr.cost != null ? e2(diff * pr.cost) : null,
-        "Vrednost preštete zaloge (€, nabavna)": has && pr.cost != null ? e2(cnt * pr.cost) : null,
+        Skupina: it.grp, "Šifra (SKU)": it.sku, Artikel: it.name, Vrsta: it.type, Velikost: it.size,
+        "Stanje v sistemu": it.stock, "Prešteto": has ? it.counted : "neprešteto", Razlika: diff,
+        "Nabavna cena / kos (€, brez DDV)": it.cost,
+        "Knjižna vrednost (€, nabavna)": has && it.cost != null ? r2(it.stock * it.cost) : null,
+        "Vrednost razlike (€, nabavna)": diff != null && it.cost != null ? r2(diff * it.cost) : null,
+        "Vrednost preštete zaloge (€, nabavna)": has && it.cost != null ? r2(it.counted * it.cost) : null,
       };
     });
     const diffs = rows.filter((r) => r.Razlika);
@@ -1901,7 +1911,7 @@ function Inventory({ stock, reload }) {
       ["POROČILO O POPISU ZALOGE (INVENTURA)"],
       ["Podjetje", "Freestyle Freak d.o.o."],
       ["Skladišče", "Glavno skladišče (brez konsignacije Samana)"],
-      ["Datum popisa", today],
+      ["Datum popisa", date],
       ["Vrednotenje", "po nabavnih cenah, brez DDV"],
       ["Popis izvedla", "Katarina Žuvić"],
       ["Odgovorna oseba", "Claudia Seidl"],
@@ -1932,32 +1942,31 @@ function Inventory({ stock, reload }) {
     XLSX.utils.book_append_sheet(wb, ws1, "Razlike");
     const ws2 = XLSX.utils.json_to_sheet(rows); ws2["!cols"] = cols;
     XLSX.utils.book_append_sheet(wb, ws2, "Celoten popis");
-    XLSX.writeFile(wb, `inventura-freestyle-freak-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    const iso = date.split(".").reverse().join("-");
+    XLSX.writeFile(wb, `inventura-freestyle-freak-${iso}.xlsx`);
   }
-
-  // ---- PDF za računovodstvo (popisni list, nabavne vrednosti) ----
-  const [pdfBusy, setPdfBusy] = useState(false);
-  async function exportAccountingPdf() {
+  async function buildAccountingPdf(items, date) {
     setPdfBusy(true);
     try {
-      const now = new Date();
-      const date = now.toLocaleDateString("sl-SI", { timeZone: "Europe/Ljubljana", day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\s/g, "");
-      const rows = allRows
-        .filter((r) => counts[r.sku] !== undefined && counts[r.sku] !== "")
-        .map((r) => {
-          const pr = prices[r.code] || {};
-          return { sku: r.sku, name: `${r.name}${r.type ? " · " + r.type : ""}`, size: r.size, stock: r.stock,
-            counted: parseInt(counts[r.sku], 10), cost: pr.cost == null ? null : Math.round(pr.cost) / 100 };
-        });
+      const rows = items.filter((it) => it.counted != null)
+        .map((it) => ({ sku: it.sku, name: `${it.name}${it.type ? " · " + it.type : ""}`, size: it.size, stock: it.stock, counted: it.counted, cost: it.cost }));
       const res = await fetch("/api/admin/inventura/pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date, rows }) });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Napaka pri izdelavi PDF.");
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
-      a.href = url; a.download = `popisni-list-zaloge-${now.toISOString().slice(0, 10)}.pdf`;
+      a.href = url; a.download = `popisni-list-zaloge-${date.split(".").reverse().join("-")}.pdf`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     } catch (e) { setMsg({ ok: false, t: String(e.message || e) }); }
     setPdfBusy(false);
+  }
+  const exportAccounting = () => buildAccountingXlsx(snapshotItems(), todaySl());
+  const exportAccountingPdf = () => buildAccountingPdf(snapshotItems(), todaySl());
+  async function archiveDownload(id, kind) {
+    const d = await getJSON(`/api/admin/inventura/arhiv?id=${id}`);
+    if (!d?.ok) { setMsg({ ok: false, t: "Arhiva ni bilo mogoče naložiti." }); return; }
+    if (kind === "pdf") await buildAccountingPdf(d.items, d.date_label);
+    else await buildAccountingXlsx(d.items, d.date_label);
   }
 
   // ---- Excel ----
@@ -2006,13 +2015,23 @@ function Inventory({ stock, reload }) {
 
   async function confirm() {
     setBusy(true);
+    // 1) najprej shrani posnetek v arhiv (stanje PRED potrditvijo) — brez arhiva ne potrdimo
+    const items = snapshotItems();
+    const arh = await getJSON("/api/admin/inventura/arhiv", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date: todaySl(), items }),
+    });
+    if (!arh?.ok) { setBusy(false); setMsg({ ok: false, t: "Inventure nisem potrdila: shranjevanje v arhiv ni uspelo. Poskusi znova." }); return; }
     const d = await getJSON("/api/admin/inventory", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ counts: entered.map(([sku, val]) => ({ sku, counted: Number(val) })), note: `Inventura ${today()}` }),
     });
     setBusy(false);
     setReview(false);
-    if (!d?.ok) { setMsg({ ok: false, t: d?.message || "Napaka pri shranjevanju inventure." }); return; }
+    if (!d?.ok) {
+      await getJSON("/api/admin/inventura/arhiv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", id: arh.id }) });
+      setMsg({ ok: false, t: d?.message || "Napaka pri shranjevanju inventure." }); return;
+    }
     let extra = "";
     if (tabLoadedAt) {
       const c = await getJSON("/api/admin/inventura", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "close", before: tabLoadedAt }) });
@@ -2020,8 +2039,9 @@ function Inventory({ stock, reload }) {
       setTabLoadedAt(null);
       loadTab();
     }
-    setMsg({ ok: true, t: `✓ ${d.message}${extra}` });
+    setMsg({ ok: true, t: `✓ ${d.message}${extra} Izpis (PDF + Excel) je shranjen v »Arhiv inventur«.` });
     setCounts({});
+    loadArchive();
     await reload();
   }
 
@@ -2215,6 +2235,32 @@ function Inventory({ stock, reload }) {
           </div>
         );
       })()}
+
+      <div className="adm-card" style={{ padding: 16, marginBottom: 14 }}>
+        <b style={{ fontSize: 15 }}>🗂 Arhiv inventur</b>
+        <span className="muted" style={{ fontSize: 12.5, marginLeft: 8 }}>Izpis se shrani samodejno ob kliku »Potrdi inventuro« — številke ostanejo take, kot so bile na dan zaključka.</span>
+        {archive.length === 0 ? (
+          <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>Še ni zaključenih inventur.</div>
+        ) : (
+          <table className="adm-table" style={{ marginTop: 10 }}>
+            <thead><tr><th>Datum popisa</th><th style={{ textAlign: "right" }}>Preštetih postavk</th><th style={{ textAlign: "right" }}>Neto razlika (kos)</th><th style={{ textAlign: "right" }}>Neto razlika (€, nabavna)</th><th /></tr></thead>
+            <tbody>
+              {archive.map((a) => (
+                <tr key={a.id}>
+                  <td><b>{a.date_label}</b></td>
+                  <td style={{ textAlign: "right" }}>{a.summary?.counted ?? ""}</td>
+                  <td style={{ textAlign: "right" }}>{a.summary ? (a.summary.netQ > 0 ? "+" : "") + a.summary.netQ : ""}</td>
+                  <td style={{ textAlign: "right" }}>{a.summary ? eur(Math.round(a.summary.netV * 100)) : ""}</td>
+                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    <button className="adm-btn" onClick={() => archiveDownload(a.id, "pdf")} disabled={pdfBusy}>📄 PDF</button>{" "}
+                    <button className="adm-btn" onClick={() => archiveDownload(a.id, "xlsx")}>📊 Excel</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
 
       <div className="adm-inv-steps">
         <div className="adm-card adm-step">
