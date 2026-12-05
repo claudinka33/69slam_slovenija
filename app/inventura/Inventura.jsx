@@ -66,6 +66,7 @@ export default function Inventura() {
     try {
       const r = await fetch("/api/inventura", { cache: "no-store" });
       const d = await r.json();
+      if (d.closed) { save(K_ENT, {}); setAuth("closed"); return; }
       if (r.status === 401) { setAuth(false); return; }
       if (!d.ok) throw new Error();
       setArticles(d.articles);
@@ -91,6 +92,7 @@ export default function Inventura() {
       });
       if (r.status === 401) { setAuth(false); return; }
       const d = await r.json();
+      if (d.closed) { save(K_ENT, {}); setAuth("closed"); return; }
       if (!d.ok) throw new Error();
       mergeServer(d.entries, sentVers);
       setOnline(true);
@@ -244,6 +246,7 @@ export default function Inventura() {
   }
 
   if (auth === null) return <div className="iv iv-center"><div className="iv-spin" /></div>;
+  if (auth === "closed") return <Closed />;
   if (auth === false) return <Login onOk={() => { setAuth(null); loadAll(); }} />;
 
   const setQ = (q) => { setUi((u) => ({ ...u, q, tab: "list" })); if (scrollRef.current) scrollRef.current.scrollTop = 0; };
@@ -437,6 +440,22 @@ function Img({ src }) {
   const [bad, setBad] = useState(false);
   if (!src || bad) return <div className="iv-thumb none" />;
   return <img className="iv-thumb" src={src} alt="" loading="lazy" onError={() => setBad(true)} />;
+}
+
+/* ---------- inventura zaključena ---------- */
+function Closed() {
+  return (
+    <div className="iv iv-login">
+      <div className="iv-lbox">
+        <div className="iv-lhead"><img src={LOGO_WHITE} alt="69SLAM" /><small>INVENTURA · SKLADIŠČE</small></div>
+        <div className="iv-lbody" style={{ textAlign: "center" }}>
+          <div style={{ fontSize: 44 }}>✅</div>
+          <div className="iv-label" style={{ fontSize: 22 }}>Inventura je zaključena</div>
+          <p style={{ fontSize: 17, lineHeight: 1.5, margin: "10px 0 0" }}>Hvala za štetje! Ko bo Claudia začela novo inventuro, se bo ta stran spet odprla.</p>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /* ---------- prijava s PIN-om ---------- */

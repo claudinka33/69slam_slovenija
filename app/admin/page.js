@@ -2033,12 +2033,10 @@ function Inventory({ stock, reload }) {
       setMsg({ ok: false, t: d?.message || "Napaka pri shranjevanju inventure." }); return;
     }
     let extra = "";
-    if (tabLoadedAt) {
-      const c = await getJSON("/api/admin/inventura", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "close", before: tabLoadedAt }) });
-      if (c?.ok) extra = ` Štetje na tablici je zaključeno (${c.closed} vnosov arhiviranih) — tablica začne na novo.`;
-      setTabLoadedAt(null);
-      loadTab();
-    }
+    const c = await getJSON("/api/admin/inventura", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "finish" }) });
+    if (c?.ok) extra = " Inventura je zaključena, tablica (69slam.si/inventura) je zaprta.";
+    setTabLoadedAt(null);
+    loadTab();
     setMsg({ ok: true, t: `✓ ${d.message}${extra} Izpis (PDF + Excel) je shranjen v »Arhiv inventur«.` });
     setCounts({});
     loadArchive();
@@ -2047,6 +2045,56 @@ function Inventory({ stock, reload }) {
 
   const printRows = scoped;
   const printGroups = GROUP_ORDER.filter((g) => printRows.some((r) => r.gk === g));
+
+  const archiveCard = (
+<div className="adm-card" style={{ padding: 16, marginBottom: 14 }}>
+      <b style={{ fontSize: 15 }}>🗂 Arhiv inventur</b>
+      <span className="muted" style={{ fontSize: 12.5, marginLeft: 8 }}>Izpis se shrani samodejno ob kliku »Potrdi inventuro« — številke ostanejo take, kot so bile na dan zaključka.</span>
+      {archive.length === 0 ? (
+        <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>Še ni zaključenih inventur.</div>
+      ) : (
+        <table className="adm-table" style={{ marginTop: 10 }}>
+          <thead><tr><th>Datum popisa</th><th style={{ textAlign: "right" }}>Preštetih postavk</th><th style={{ textAlign: "right" }}>Neto razlika (kos)</th><th style={{ textAlign: "right" }}>Neto razlika (€, nabavna)</th><th /></tr></thead>
+          <tbody>
+            {archive.map((a) => (
+              <tr key={a.id}>
+                <td><b>{a.date_label}</b></td>
+                <td style={{ textAlign: "right" }}>{a.summary?.counted ?? ""}</td>
+                <td style={{ textAlign: "right" }}>{a.summary ? (a.summary.netQ > 0 ? "+" : "") + a.summary.netQ : ""}</td>
+                <td style={{ textAlign: "right" }}>{a.summary ? eur(Math.round(a.summary.netV * 100)) : ""}</td>
+                <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                  <button className="adm-btn" onClick={() => archiveDownload(a.id, "pdf")} disabled={pdfBusy}>📄 PDF</button>{" "}
+                  <button className="adm-btn" onClick={() => archiveDownload(a.id, "xlsx")}>📊 Excel</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+
+  async function startNew() {
+    if (!window.confirm("Začnem novo inventuro? Tablica (69slam.si/inventura) se odpre za štetje.")) return;
+    const d = await getJSON("/api/admin/inventura", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "start" }) });
+    if (d?.ok) { setMsg({ ok: true, t: "✓ Nova inventura je odprta — Katarina lahko šteje na 69slam.si/inventura." }); loadTab(); }
+  }
+
+  if (tab?.ok && tab.open === false) {
+    return (
+      <>
+        <div className="adm-top">
+          <div>
+            <h1>Inventura</h1>
+            <div className="sub">Trenutno ni odprte inventure. Pretekle inventure in izpisi za računovodstvo so v arhivu.</div>
+          </div>
+          <button className="adm-btn pri" onClick={startNew}>▶ Začni novo inventuro</button>
+        </div>
+        {msg && <div className={`adm-note ${msg.ok ? "ok" : "err"}`}>{msg.t}</div>}
+        {archiveCard}
+      </>
+    );
+  }
 
   return (
     <>
@@ -2236,31 +2284,7 @@ function Inventory({ stock, reload }) {
         );
       })()}
 
-      <div className="adm-card" style={{ padding: 16, marginBottom: 14 }}>
-        <b style={{ fontSize: 15 }}>🗂 Arhiv inventur</b>
-        <span className="muted" style={{ fontSize: 12.5, marginLeft: 8 }}>Izpis se shrani samodejno ob kliku »Potrdi inventuro« — številke ostanejo take, kot so bile na dan zaključka.</span>
-        {archive.length === 0 ? (
-          <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>Še ni zaključenih inventur.</div>
-        ) : (
-          <table className="adm-table" style={{ marginTop: 10 }}>
-            <thead><tr><th>Datum popisa</th><th style={{ textAlign: "right" }}>Preštetih postavk</th><th style={{ textAlign: "right" }}>Neto razlika (kos)</th><th style={{ textAlign: "right" }}>Neto razlika (€, nabavna)</th><th /></tr></thead>
-            <tbody>
-              {archive.map((a) => (
-                <tr key={a.id}>
-                  <td><b>{a.date_label}</b></td>
-                  <td style={{ textAlign: "right" }}>{a.summary?.counted ?? ""}</td>
-                  <td style={{ textAlign: "right" }}>{a.summary ? (a.summary.netQ > 0 ? "+" : "") + a.summary.netQ : ""}</td>
-                  <td style={{ textAlign: "right" }}>{a.summary ? eur(Math.round(a.summary.netV * 100)) : ""}</td>
-                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                    <button className="adm-btn" onClick={() => archiveDownload(a.id, "pdf")} disabled={pdfBusy}>📄 PDF</button>{" "}
-                    <button className="adm-btn" onClick={() => archiveDownload(a.id, "xlsx")}>📊 Excel</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      {archiveCard}
 
       <div className="adm-inv-steps">
         <div className="adm-card adm-step">

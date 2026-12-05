@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { dbConfigured } from "../../../lib/db";
 import {
   INV_COOKIE, ensureInvSchema, getPinHash, pinHash, tokenFor, isInvAuthed,
-  checkLock, saveLock, invArticles, openEntries, upsertEntries,
+  checkLock, saveLock, invArticles, openEntries, upsertEntries, isInvOpen,
 } from "../../../lib/inventura";
 
 export const runtime = "nodejs";
@@ -14,6 +14,7 @@ const J = (d, s = 200) => NextResponse.json(d, { status: s, headers: { "Cache-Co
 export async function GET(req) {
   if (!dbConfigured()) return J({ ok: false, message: "Baza ni povezana." }, 503);
   await ensureInvSchema();
+  if (!(await isInvOpen())) return J({ ok: false, closed: true });
   if (!(await isInvAuthed(req))) return J({ ok: false, auth: false, pinSet: Boolean(await getPinHash()) }, 401);
   const part = req.nextUrl.searchParams.get("part");
   const entries = await openEntries();
@@ -25,6 +26,7 @@ export async function POST(req) {
   if (!dbConfigured()) return J({ ok: false, message: "Baza ni povezana." }, 503);
   await ensureInvSchema();
   const body = await req.json().catch(() => ({}));
+  if (!(await isInvOpen())) return J({ ok: false, closed: true, message: "Inventura je zaključena." });
 
   if (body.action === "login") {
     const h = await getPinHash();

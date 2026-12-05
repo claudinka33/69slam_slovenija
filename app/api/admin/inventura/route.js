@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "node:fs";
 import path from "node:path";
 import { db, dbConfigured, prefixMeta } from "../../../../lib/db";
-import { ensureInvSchema, getPinHash, setPin, openEntries } from "../../../../lib/inventura";
+import { ensureInvSchema, getPinHash, setPin, openEntries, isInvOpen, setInvOpen } from "../../../../lib/inventura";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -69,7 +69,7 @@ export async function GET() {
     WHERE manual = true AND deleted = false AND closed_at IS NOT NULL AND closed_at > now() - interval '60 days'
     ORDER BY closed_at DESC LIMIT 100`;
   return NextResponse.json({
-    ok: true, pinSet: Boolean(await getPinHash()), pinSetAt: ps?.value?.set_at || null,
+    ok: true, open: await isInvOpen(), pinSet: Boolean(await getPinHash()), pinSetAt: ps?.value?.set_at || null,
     entries: rows.length, sums, manual, hidden, last,
   });
 }
@@ -84,6 +84,17 @@ export async function POST(req) {
     if (!/^\d{4,8}$/.test(pin)) return NextResponse.json({ ok: false, message: "PIN mora imeti 4–8 številk." }, { status: 400 });
     await setPin(pin);
     return NextResponse.json({ ok: true, message: "✓ PIN shranjen. Tablica se prijavi z novim PIN-om." });
+  }
+  if (body.action === "finish") {
+    // zaključi celotno inventuro: vsi odprti vnosi (tudi ročni) v arhiv, tablica se zapre
+    const sql = db();
+    const r = await sql`UPDATE inv_counts SET closed_at = now() WHERE closed_at IS NULL RETURNING id`;
+    await setInvOpen(false);
+    return NextResponse.json({ ok: true, closed: r.length });
+  }
+  if (body.action === "start") {
+    await setInvOpen(true);
+    return NextResponse.json({ ok: true });
   }
   if (body.action === "close") {
     const sql = db();
