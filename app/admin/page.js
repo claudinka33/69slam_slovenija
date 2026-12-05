@@ -1901,7 +1901,8 @@ function Inventory({ stock, reload }) {
       ["POROČILO O POPISU ZALOGE (INVENTURA)"],
       ["Podjetje", "Freestyle Freak d.o.o."],
       ["Skladišče", "Glavno skladišče (brez konsignacije Samana)"],
-      ["Datum izvoza", today],
+      ["Datum popisa", today],
+      ["Vrednotenje", "po nabavnih cenah, brez DDV"],
       ["Popis izvedla", "Katarina Žuvić"],
       ["Odgovorna oseba", "Claudia Seidl"],
       [],
@@ -1932,6 +1933,31 @@ function Inventory({ stock, reload }) {
     const ws2 = XLSX.utils.json_to_sheet(rows); ws2["!cols"] = cols;
     XLSX.utils.book_append_sheet(wb, ws2, "Celoten popis");
     XLSX.writeFile(wb, `inventura-freestyle-freak-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  }
+
+  // ---- PDF za računovodstvo (popisni list, nabavne vrednosti) ----
+  const [pdfBusy, setPdfBusy] = useState(false);
+  async function exportAccountingPdf() {
+    setPdfBusy(true);
+    try {
+      const now = new Date();
+      const date = now.toLocaleDateString("sl-SI", { timeZone: "Europe/Ljubljana", day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\s/g, "");
+      const rows = allRows
+        .filter((r) => counts[r.sku] !== undefined && counts[r.sku] !== "")
+        .map((r) => {
+          const pr = prices[r.code] || {};
+          return { sku: r.sku, name: `${r.name}${r.type ? " · " + r.type : ""}`, size: r.size, stock: r.stock,
+            counted: parseInt(counts[r.sku], 10), cost: pr.cost == null ? null : Math.round(pr.cost) / 100 };
+        });
+      const res = await fetch("/api/admin/inventura/pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date, rows }) });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Napaka pri izdelavi PDF.");
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url; a.download = `popisni-list-zaloge-${now.toISOString().slice(0, 10)}.pdf`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e) { setMsg({ ok: false, t: String(e.message || e) }); }
+    setPdfBusy(false);
   }
 
   // ---- Excel ----
@@ -2208,6 +2234,7 @@ function Inventory({ stock, reload }) {
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button className="adm-btn" onClick={exportXlsx} disabled={!scoped.length}>⬇ Prenesi Excel</button>
               <button className="adm-btn pri" onClick={exportAccounting} disabled={!entered.length}>📊 Excel za računovodstvo</button>
+              <button className="adm-btn pri" onClick={exportAccountingPdf} disabled={!entered.length || pdfBusy}>{pdfBusy ? "Pripravljam PDF …" : "📄 PDF za računovodstvo"}</button>
               <label className="adm-btn" style={{ cursor: "pointer" }}>
                 ⬆ Naloži Excel
                 <input type="file" accept=".xlsx,.xls,.csv" style={{ display: "none" }} onChange={(e) => { importXlsx(e.target.files?.[0]); e.target.value = ""; }} />
