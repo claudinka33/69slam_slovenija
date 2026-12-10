@@ -300,7 +300,7 @@ export default function ProductGrid({ products: all, lang, t, mode = "men" }) {
             <div className="filters">
               {COLL.map((f) => (
                 <button key={f} className={`chip ${filter === f ? "active" : ""}`} onClick={() => setFilter(f)}>
-                  {f === "all" ? tx(lang, "Vsi", "All", "Svi") : t[`filter_${f}`]}
+                  {f === "all" ? tx(lang, "Vsi", "All", "Svi") : f === "core" ? tx(lang, "Redna", "Core", "Redovna") : f === "limited" ? "Limited" : t[`filter_${f}`]}
                 </button>
               ))}
               {cut !== "all" && !hasHip && (
