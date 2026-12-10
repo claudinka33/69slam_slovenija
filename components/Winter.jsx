@@ -115,8 +115,9 @@ export function GiftSection({ lang, initial, t, picks = [], fromPrice }) {
             <button className="cta" onClick={openBundle}>{t.bundle_cta}</button>
           </div>
           <div className="g-card">
-            <h3>{tx(lang, "Ena drzna spodnjica", "One bold pair", "Jedne odvažne bokserice")}</h3>
+            <h3>{tx(lang, "Ene drzne spodnjice", "One bold pair", "Jedne odvažne bokserice")}</h3>
             <p>{fromPrice ? tx(lang, `Že od ${fmt(fromPrice)} — drzni printi za vsak okus.`, `From ${fmt(fromPrice)} — bold prints for every taste.`, `Već od ${fmt(fromPrice)} — odvažni printovi za svaki ukus.`) : tx(lang, "Drzni printi za vsak okus.", "Bold prints for every taste.", "Odvažni printovi za svaki ukus.")}</p>
+            <div className="g-code">❄ {tx(lang, "Koda", "Code", "Kod")} <b>ZIMA10</b> = −10 % {tx(lang, "na spodnjice", "on boxers", "na bokserice")}</div>
             <Link className="cta ghost" href={`/${lang}/spodnjice`}>{tx(lang, "Izberi print", "Pick a print", "Odaberi print")} →</Link>
           </div>
           <div className="g-card g-boxcard">

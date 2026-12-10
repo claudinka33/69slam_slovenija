@@ -52,10 +52,10 @@ export default function CheckoutForm({ lang, t }) {
     track("InitiateCheckout", { value: subtotal, items });
   }, [cart.length]);
   // velja boljši popust: koda ALI paket/odprodaja (nikoli oba)
-  const best = (cur, base) => (!coupon ? cur : coupon.stack ? Math.round(cur * (1 - coupon.percent / 100) * 100) / 100 : Math.min(cur, Math.round(base * (1 - coupon.percent / 100) * 100) / 100));
+  const best = (cur, base, group) => (!coupon || (coupon.scope && coupon.scope !== group) ? cur : coupon.stack ? Math.round(cur * (1 - coupon.percent / 100) * 100) / 100 : Math.min(cur, Math.round(base * (1 - coupon.percent / 100) * 100) / 100));
   const lineTotal = (c) => {
-    if (c.bundle) return c.items.reduce((a, x) => { const p = byId(x.id); const base = p?.price || 0; return a + best(+(base * 0.85).toFixed(2), base); }, 0);
-    const p = byId(c.id); return best(p?.effPrice || 0, p?.price || 0) * c.qty;
+    if (c.bundle) return c.items.reduce((a, x) => { const p = byId(x.id); const base = p?.price || 0; return a + best(+(base * 0.85).toFixed(2), base, p?.group); }, 0);
+    const p = byId(c.id); return best(p?.effPrice || 0, p?.price || 0, p?.group) * c.qty;
   };
   const sub2 = coupon ? +cart.reduce((a, c) => a + lineTotal(c), 0).toFixed(2) : subtotal;
   const discount = +(subtotal - sub2).toFixed(2);
@@ -76,7 +76,7 @@ export default function CheckoutForm({ lang, t }) {
     const email = document.querySelector('input[name="email"]')?.value || "";
     const r = await fetch("/api/coupon", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code: c, email, subtotal, lang }) }).then((x) => x.json()).catch(() => null);
-    if (r?.ok) { setCoupon({ code: r.code, percent: r.percent, stack: !!r.stack }); setCode(r.code); }
+    if (r?.ok) { setCoupon({ code: r.code, percent: r.percent, stack: !!r.stack, scope: r.scope || null }); setCode(r.code); }
     else { setCoupon(null); if (!quiet) setCmsg(r?.message || tx(lang, "Koda ni veljavna.", "Code is not valid.", "Kod nije valjan.")); }
   }
   // koda iz drsnika/košarice se uveljavi sama
@@ -298,7 +298,8 @@ export default function CheckoutForm({ lang, t }) {
         {cmsg && <div className="ckcode-msg err">{cmsg}</div>}
         <PromoHint lang={lang} active={!!coupon} onApply={(c) => { setCode(c); applyCode(c); }} />
         {coupon && <div className="ckcode-msg ok">✓ {tx(lang, `Koda ${coupon.code}: −${coupon.percent} %`, `Code ${coupon.code}: −${coupon.percent} %`, `Kod ${coupon.code}: −${coupon.percent} %`)}
-          {discount <= 0 && <div style={{ color: "#b45309", marginTop: 4 }}>{tx(lang, "Koda ne velja za že znižane izdelke (razprodaja, zadnji kosi, akcija, Paket 3) — popusti se ne seštevajo, obdržiš boljšo ceno, ki je že upoštevana.", "Codes don't apply to items that are already discounted — discounts don't stack, you keep the better price already applied.", "Kod ne vrijedi za već snižene proizvode — popusti se ne zbrajaju, zadržavaš bolju cijenu koja je već uračunata.")}</div>}</div>}
+          {discount <= 0 && coupon.scope === "boksarice" && !cart.some((c) => c.bundle || byId(c.id)?.group === "boksarice") ? <div style={{ color: "#b45309", marginTop: 4 }}>{tx(lang, "Koda velja samo za spodnjice.", "This code applies to boxers only.", "Kod vrijedi samo za bokserice.")}</div> :
+           discount <= 0 && <div style={{ color: "#b45309", marginTop: 4 }}>{tx(lang, "Koda ne velja za že znižane izdelke (razprodaja, zadnji kosi, akcija, Paket 3) — popusti se ne seštevajo, obdržiš boljšo ceno, ki je že upoštevana.", "Codes don't apply to items that are already discounted — discounts don't stack, you keep the better price already applied.", "Kod ne vrijedi za već snižene proizvode — popusti se ne zbrajaju, zadržavaš bolju cijenu koja je već uračunata.")}</div>}</div>}
         <div className="trow"><span>{t.subtotal}</span><b>{fmt(subtotal)}</b></div>
         {coupon && discount > 0 && <div className="trow" style={{ color: "var(--red)" }}><span>{tx(lang, "Popust", "Discount", "Popust")} ({coupon.code})</span><b>−{fmt(discount)}</b></div>}
         <div className="trow"><span>{t.shipping}</span><b>{!cInfo ? "—" : ship2 === 0 ? t.ship_free : fmt(ship2)}</b></div>

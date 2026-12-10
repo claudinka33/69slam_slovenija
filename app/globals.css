@@ -946,3 +946,18 @@ html,body{overflow-x:clip;}
 .gifttog.on{border-style:solid;border-color:#e63946;background:#fde8ea;}
 .topbar .tb-short{display:none;}
 @media(max-width:600px){.topbar .tb-long{display:none;}.topbar .tb-short{display:inline;}}
+.g-code{background:#eaf2fa;color:#0a0a0a;border:1px dashed #1d6fb8;border-radius:10px;padding:8px 12px;font-size:.9rem;align-self:flex-start;}
+.g-code b{letter-spacing:.06em;}
+
+/* filtri spodnjic: vse v eni urejeni plošči */
+.fpanel{display:flex;flex-wrap:wrap;gap:14px 32px;align-items:flex-start;background:#f5f5f7;border-radius:16px;padding:16px 20px;margin:22px 0 6px;}
+.fpanel .fgrp{min-width:0;}
+.fpanel .flabel{margin:0 0 8px;}
+.fpanel .filters{margin:0;gap:6px;flex-wrap:wrap;}
+.fpanel .chip{padding:7px 14px;font-size:.76rem;background:#fff;}
+.fpanel .chip.active{background:#0a0a0a;border-color:#0a0a0a;color:#fff;}
+@media (max-width:640px){
+  .fpanel{flex-direction:column;flex-wrap:nowrap;gap:12px;padding:14px 16px;margin:16px 0 4px;}
+  .fpanel .fgrp{width:100%;}
+  .fpanel .filters{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;}
+}

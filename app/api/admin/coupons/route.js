@@ -25,6 +25,7 @@ export async function POST(req) {
   if (!/^[A-Z0-9_-]{3,30}$/.test(code)) return NextResponse.json({ ok: false, message: "Koda: 3–30 znakov, samo črke, številke, - in _." }, { status: 400 });
   if (!Number.isFinite(pct) || pct < 1 || pct > 90) return NextResponse.json({ ok: false, message: "Popust mora biti med 1 in 90 %." }, { status: 400 });
   const d = (v, end) => (v ? new Date(`${v}T${end ? "23:59:59" : "00:00:00"}+02:00`).toISOString() : null);
+  if (b.scope && !["boksarice", "kopalke"].includes(b.scope)) b.scope = null;
   const min = b.min_order ? Math.round(parseFloat(String(b.min_order).replace(",", ".")) * 100) : 0;
   const max = b.max_uses ? parseInt(b.max_uses, 10) : null;
   const sql = db();
@@ -32,13 +33,13 @@ export async function POST(req) {
   if (b.id) {
     await sql`UPDATE coupons SET code = ${code}, percent = ${pct}, active = ${b.active !== false}, starts_at = ${d(b.starts)},
       expires_at = ${d(b.ends, true)}, min_order_cents = ${min || 0}, once_per_email = ${!!b.once}, max_uses = ${max},
-      note = ${b.note ? String(b.note).slice(0, 200) : null}, stack = ${!!b.stack} WHERE id = ${b.id}`;
+      note = ${b.note ? String(b.note).slice(0, 200) : null}, stack = ${!!b.stack}, scope = ${b.scope || null} WHERE id = ${b.id}`;
   } else {
     const ex = await sql`SELECT id FROM coupons WHERE code = ${code}`;
     if (ex.length) return NextResponse.json({ ok: false, message: `Koda ${code} že obstaja.` }, { status: 409 });
-    await sql`INSERT INTO coupons (code, percent, active, starts_at, expires_at, min_order_cents, once_per_email, max_uses, note, stack)
+    await sql`INSERT INTO coupons (code, percent, active, starts_at, expires_at, min_order_cents, once_per_email, max_uses, note, stack, scope)
       VALUES (${code}, ${pct}, ${b.active !== false}, ${d(b.starts)}, ${d(b.ends, true)}, ${min || 0}, ${!!b.once}, ${max},
-        ${b.note ? String(b.note).slice(0, 200) : null}, ${!!b.stack})`;
+        ${b.note ? String(b.note).slice(0, 200) : null}, ${!!b.stack}, ${b.scope || null})`;
   }
   return NextResponse.json({ ok: true, message: `Koda ${code} shranjena.` });
 }

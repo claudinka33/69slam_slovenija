@@ -270,7 +270,7 @@ export default function ProductGrid({ products: all, lang, t, mode = "men" }) {
           <div className="flabel">{t.cut_label}</div>
           <div className="cuts">
             {["box", "hip"].map((c) => (
-              <button key={c} className={`cutcard ${cut === c ? "active" : ""}`} onClick={() => { setCut(c); jump(); }}>
+              <button key={c} className={`cutcard ${cut === c ? "active" : ""}`} onClick={() => { if (cut === c) { setCut("all"); return; } setCut(c); jump(); }}>
                 <span className="cutimg" style={{ backgroundImage: `url('${sample(c)?.img}')` }} />
                 <span className="cuttxt">
                   <b>{t[`cut_${c}`]}{c === "box" && <em>{t.cut_top}</em>}</b>
@@ -282,41 +282,55 @@ export default function ProductGrid({ products: all, lang, t, mode = "men" }) {
           </div>
         </>
       )}
-      {boxers && (
-        <>
+      {boxers ? (
+        <div className="fpanel jump" ref={jumpRef}>
           {hasHip && (
-            <div className="filters jump" ref={jumpRef} style={{ marginTop: 18 }}>
-              <button className={`chip ${cut === "all" ? "active" : ""}`} onClick={() => setCut("all")}>{t.cut_all}</button>
-              {["box", "hip"].map((c) => (
-                <button key={c} className={`chip ${cut === c ? "active" : ""}`} onClick={() => setCut(c)}>{t[`cut_${c}`]}</button>
-              ))}
+            <div className="fgrp">
+              <div className="flabel">{tx(lang, "Kroj", "Cut", "Kroj")}</div>
+              <div className="filters">
+                <button className={`chip ${cut === "all" ? "active" : ""}`} onClick={() => setCut("all")}>{tx(lang, "Vsi", "All", "Svi")}</button>
+                {["box", "hip"].map((c) => (
+                  <button key={c} className={`chip ${cut === c ? "active" : ""}`} onClick={() => setCut(c)}>{t[`cut_${c}`]}</button>
+                ))}
+              </div>
             </div>
           )}
-          <div className="flabel">{t.filter_label}</div>
-          <div className="filters">
-            {COLL.map((f) => (
-              <button key={f} className={`chip ${filter === f ? "active" : ""}`} onClick={() => setFilter(f)}>
-                {t[`filter_${f}`]}
-              </button>
-            ))}
-            {cut !== "all" && !hasHip && (
-              <button className="chip" onClick={() => setCut("all")}>✕ {t.cut_all}</button>
-            )}
+          <div className="fgrp">
+            <div className="flabel">{tx(lang, "Kolekcija", "Collection", "Kolekcija")}</div>
+            <div className="filters">
+              {COLL.map((f) => (
+                <button key={f} className={`chip ${filter === f ? "active" : ""}`} onClick={() => setFilter(f)}>
+                  {f === "all" ? tx(lang, "Vsi", "All", "Svi") : t[`filter_${f}`]}
+                </button>
+              ))}
+              {cut !== "all" && !hasHip && (
+                <button className="chip" onClick={() => setCut("all")}>✕ {t.cut_all}</button>
+              )}
+            </div>
           </div>
           {hasBamboo && (
-            <>
-              <div className="flabel">{tx(lang, "3. Izberi material", "3. Pick the fabric", "3. Odaberi materijal")}</div>
+            <div className="fgrp">
+              <div className="flabel">{tx(lang, "Material", "Fabric", "Materijal")}</div>
               <div className="filters">
-                {[["all", tx(lang, "Vsi materiali", "All fabrics", "Svi materijali")], ["mikrofibra", tx(lang, "Mikrofibra", "Microfibre", "Mikrofibra")], ["bambus", tx(lang, "Bambus", "Bamboo", "Bambus")]].map(([m, l]) => (
+                {[["all", tx(lang, "Vsi", "All", "Svi")], ["mikrofibra", tx(lang, "Mikrofibra", "Microfibre", "Mikrofibra")], ["bambus", tx(lang, "Bambus", "Bamboo", "Bambus")]].map(([m, l]) => (
                   <button key={m} className={`chip ${mat === m ? "active" : ""}`} onClick={() => setMat(m)}>{l}</button>
                 ))}
               </div>
-            </>
+            </div>
           )}
-        </>
-      )}
-
-      {sizeOpts.length > 1 && (
+          {sizeOpts.length > 1 && (
+            <div className="fgrp">
+              <div className="flabel">{tx(lang, "Velikost", "Size", "Veličina")}</div>
+              <div className="filters sizechips">
+                <button className={`chip ${!sizeOn ? "active" : ""}`} onClick={() => setSize("all")}>{tx(lang, "Vse", "All", "Sve")}</button>
+                {sizeOpts.map((s) => (
+                  <button key={s} className={`chip ${size === s ? "active" : ""}`} onClick={() => setSize(size === s ? "all" : s)}>{s}</button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : sizeOpts.length > 1 && (
         <>
           <div className="flabel">{tx(lang, "Velikost", "Size", "Veličina")}</div>
           <div className="filters sizechips">

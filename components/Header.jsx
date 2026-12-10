@@ -13,13 +13,20 @@ export default function Header({ lang, t, season = null }) {
   const phase = useSeason(season);
   const ship = (t.topbar || "").replace(/^🚚\s*/, "").split(" · ")[0];
   const topbar = phase === "xmas"
-    ? tx(lang, "🎁 Darilna škatlica 69SLAM brezplačno · Za božič naroči do 18. 12.", "🎁 Free 69SLAM gift box · Order by 18 Dec for Christmas", "🎁 Poklon kutija 69SLAM besplatno · Za Božić naruči do 18. 12.")
+    ? tx(lang, "❄ Koda ZIMA10: −10 % na spodnjice · 🎁 Darilna škatlica brezplačno · Za božič naroči do 18. 12.", "❄ Code ZIMA10: −10% on boxers · 🎁 Free gift box · Order by 18 Dec for Christmas", "❄ Kod ZIMA10: −10 % na bokserice · 🎁 Poklon kutija besplatno · Za Božić naruči do 18. 12.")
     : phase === "winter"
-    ? `❄ ${tx(lang, "Darilna škatlica 69SLAM brezplačno", "Free 69SLAM gift box", "Poklon kutija 69SLAM besplatno")} · ${ship}`
+    ? `❄ ${tx(lang, "Koda ZIMA10: −10 % na spodnjice", "Code ZIMA10: −10% on boxers", "Kod ZIMA10: −10 % na bokserice")} · ${tx(lang, "Darilna škatlica brezplačno", "Free gift box", "Poklon kutija besplatno")} · ${ship}`
     : t.topbar;
-  const topShort = phase === "xmas"
-    ? tx(lang, "🎁 Darilna škatlica brezplačno · Naroči do 18. 12.", "🎁 Free gift box · Order by 18 Dec", "🎁 Poklon kutija besplatno · Naruči do 18. 12.")
-    : phase === "winter" ? `❄ ${tx(lang, "Darilna škatlica brezplačno", "Free gift box", "Poklon kutija besplatno")} · ${ship}` : null;
+  // na mobilcu se kratka sporočila izmenjujejo
+  const shorts = phase ? [
+    tx(lang, "❄ Koda ZIMA10: −10 % na spodnjice", "❄ Code ZIMA10: −10% on boxers", "❄ Kod ZIMA10: −10 % na bokserice"),
+    phase === "xmas"
+      ? tx(lang, "🎁 Darilna škatlica brezplačno · Naroči do 18. 12.", "🎁 Free gift box · Order by 18 Dec", "🎁 Poklon kutija besplatno · Naruči do 18. 12.")
+      : `🎁 ${tx(lang, "Darilna škatlica brezplačno", "Free gift box", "Poklon kutija besplatno")}`,
+  ] : [];
+  const [tick, setTick] = useState(0);
+  useEffect(() => { if (!phase) return; const id = setInterval(() => setTick((n) => n + 1), 4000); return () => clearInterval(id); }, [phase]);
+  const topShort = phase ? shorts[tick % shorts.length] : null;
   const { count, setDrawerOpen } = useCart();
   const pathname = usePathname() || `/${lang}`;
   const rest = pathname.replace(/^\/(sl|hr|en)/, "") || "";
