@@ -110,12 +110,12 @@ export async function POST(req) {
   let couponCode = null;
   let discount = 0;
   if (body.coupon) {
-    const { checkCoupon, bestUnit, inScope } = await import("../../../lib/coupon");
+    const { checkCoupon, bestUnit, applies } = await import("../../../lib/coupon");
     const before = items.reduce((a, x) => a + x.price_cents * x.qty, 0);
     const chk = await checkCoupon(db(), body.coupon, c.email, before, lang);
     if (!chk.ok) return NextResponse.json({ ok: false, message: chk.message }, { status: 400 });
     for (const it of items) {
-      if (!inScope(chk.coupon.scope, products[it.code]?.group)) continue; // npr. ZIMA10 samo na spodnjice
+      if (!applies(chk.coupon.scope, products[it.code]?.group, it.price_cents, it.base_cents)) continue; // npr. ZIMA10 samo na spodnjice, PLAY20 samo neznižano
       const np = bestUnit(it.price_cents, it.base_cents, chk.coupon.percent, chk.coupon.stack);
       discount += (it.price_cents - np) * it.qty;
       it.price_cents = np;

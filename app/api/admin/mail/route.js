@@ -19,6 +19,20 @@ export async function GET(req) {
       WHERE lower(email) LIKE ${q} OR lower(COALESCE(name,'')) LIKE ${q} ORDER BY created_at DESC LIMIT 300`;
     return NextResponse.json({ ok: true, subs });
   }
+  if (u.searchParams.get("view") === "igra") {
+    const [s] = await sql`SELECT
+        (SELECT COUNT(*) FROM game_plays WHERE email IS NULL)::int AS games,
+        (SELECT COUNT(*) FROM game_plays WHERE email IS NULL AND at > now() - interval '7 days')::int AS games7,
+        (SELECT COALESCE(ROUND(AVG(score)),0) FROM game_plays WHERE email IS NULL)::int AS avg,
+        (SELECT COALESCE(MAX(score),0) FROM game_plays)::int AS best,
+        (SELECT COUNT(DISTINCT lower(email)) FROM game_plays WHERE email IS NOT NULL)::int AS players,
+        (SELECT COUNT(*) FROM game_plays WHERE code = 'GAME10')::int AS g10,
+        (SELECT COUNT(*) FROM game_plays WHERE code = 'PLAY20')::int AS p20,
+        (SELECT COUNT(*) FROM orders WHERE coupon_code IN ('GAME10','PLAY20') AND status <> 'preklicano')::int AS orders,
+        (SELECT COALESCE(SUM(total_cents),0) FROM orders WHERE coupon_code IN ('GAME10','PLAY20') AND status <> 'preklicano')::int AS revenue`;
+    const claims = await sql`SELECT id, email, score, code, lang, mail_ok, at FROM game_plays WHERE email IS NOT NULL ORDER BY at DESC LIMIT 300`;
+    return NextResponse.json({ ok: true, stats: s, claims });
+  }
   const [stats] = await sql`SELECT
       (SELECT COUNT(*) FROM subscribers WHERE unsubscribed_at IS NULL)::int AS active,
       (SELECT COUNT(*) FROM subscribers WHERE unsubscribed_at IS NOT NULL)::int AS unsub,

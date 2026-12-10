@@ -1081,7 +1081,7 @@ function Coupons() {
                 <td><div className="strong">{c.code}</div>{c.note && <div className="muted">{c.note}</div>}</td>
                 <td className="r num strong">−{c.percent} %</td>
                 <td className="muted">{c.starts_at ? isoDay(c.starts_at).split("-").reverse().join(". ") : "takoj"} – {c.expires_at ? isoDay(c.expires_at).split("-").reverse().join(". ") : "brez konca"}</td>
-                <td className="muted">{[c.min_order_cents ? `nad ${eur(c.min_order_cents)}` : null, c.once_per_email ? "1× na kupca" : null, c.max_uses ? `največ ${c.max_uses}×` : null, c.stack ? "tudi na znižano" : null, c.scope === "boksarice" ? "samo spodnjice" : c.scope === "kopalke" ? "samo kopalke" : null].filter(Boolean).join(" · ") || "—"}</td>
+                <td className="muted">{[c.min_order_cents ? `nad ${eur(c.min_order_cents)}` : null, c.once_per_email ? "1× na kupca" : null, c.max_uses ? `največ ${c.max_uses}×` : null, c.stack ? "tudi na znižano" : null, c.scope === "boksarice" ? "samo spodnjice" : c.scope === "kopalke" ? "samo kopalke" : c.scope === "neznizano" ? "samo neznižano" : null].filter(Boolean).join(" · ") || "—"}</td>
                 <td className="r num">{c.uses}{c.max_uses ? ` / ${c.max_uses}` : ""}</td>
                 <td className="r num">{c.uses ? <>{eur(c.revenue_cents)}<div className="muted">popust {eur(c.discount_cents)}</div></> : "—"}</td>
                 <td><span className={`adm-tag ${cls === "ok" ? "sub" : ""}`}>{st}</span></td>
@@ -1117,6 +1117,7 @@ function Coupons() {
                   <option value="">Vse izdelke</option>
                   <option value="boksarice">Samo spodnjice</option>
                   <option value="kopalke">Samo kopalke</option>
+                  <option value="neznizano">Samo neznižani izdelki</option>
                 </select></div>
               <label className="adm-check" style={{ marginBottom: 10 }}><input type="checkbox" checked={form.once} onChange={set("once")} /> Vsak kupec (e-mail) jo lahko uporabi samo 1×</label>
               <label className="adm-check" style={{ marginBottom: 10 }}><input type="checkbox" checked={!!form.stack} onChange={set("stack")} /> Velja tudi za že znižane izdelke (popust od znižane cene) — za opravičila in VIP</label>
@@ -2961,7 +2962,7 @@ function Mailing({ stock }) {
         <div><h1>E-maili</h1><div className="sub">Kampanje (novice), samodejni maili in naročniki. Potrditve naročil in »poslano« gredo samodejno.</div></div>
         <div className="grow" />
         <div className="adm-seg">
-          {[["kampanje", "Kampanje"], ["samodejni", "Samodejni maili"], ["narocniki", "Naročniki"]].map(([k, l]) => (
+          {[["kampanje", "Kampanje"], ["samodejni", "Samodejni maili"], ["narocniki", "Naročniki"], ["igra", "Igra 🏄"]].map(([k, l]) => (
             <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
@@ -2969,6 +2970,7 @@ function Mailing({ stock }) {
       {tab === "kampanje" && <Campaigns stock={stock} />}
       {tab === "samodejni" && <AutoMails />}
       {tab === "narocniki" && <Subscribers />}
+      {tab === "igra" && <GamePlays />}
     </>
   );
 }
@@ -3331,7 +3333,7 @@ function Subscribers() {
   const load = useCallback(async (qq = "") => { const d = await getJSON(`/api/admin/mail?view=subs&q=${encodeURIComponent(qq)}`); setList(d?.subs || []); }, []);
   useEffect(() => { const t = setTimeout(() => load(q), 250); return () => clearTimeout(t); }, [q, load]);
   async function act(email, action) { const d = await post("/api/admin/mail", { email, action }); setMsg({ ok: !!d?.ok, t: d?.ok ? "Urejeno ✓" : d?.message || "Napaka." }); if (action === "add") setAdd(""); load(q); }
-  const SRC = { blagajna: "Blagajna", "noga strani": "Noga strani", "ročno": "Ročno", odjava: "—", stranka: "Stranka", kupec: "Kupec" };
+  const SRC = { "igra surf": "Igra 🏄", blagajna: "Blagajna", "noga strani": "Noga strani", "ročno": "Ročno", odjava: "—", stranka: "Stranka", kupec: "Kupec" };
   return (
     <>
       {msg && <div className={`adm-note ${msg.ok ? "ok" : "err"}`}>{msg.t}</div>}
@@ -3359,6 +3361,45 @@ function Subscribers() {
           </tbody>
         </table>
       </div>
+    </>
+  );
+}
+
+/* igra Zimski surf: odigrane igre, prijave in kode */
+function GamePlays() {
+  const [d, setD] = useState(null);
+  useEffect(() => { getJSON("/api/admin/mail?view=igra").then((r) => setD(r || { ok: false })); }, []);
+  const s = d?.stats || {};
+  const LANG = { sl: "🇸🇮 SL", hr: "🇭🇷 HR", en: "🇬🇧 EN" };
+  const box = (t, v, sub) => (<div className="adm-card" style={{ padding: "12px 16px", minWidth: 140, flex: "1 1 140px" }}><div className="muted" style={{ fontSize: 12 }}>{t}</div><div className="strong" style={{ fontSize: 24 }}>{v}</div>{sub && <div className="muted" style={{ fontSize: 12 }}>{sub}</div>}</div>);
+  return (
+    <>
+      <div className="muted" style={{ marginBottom: 10 }}>Igra je na <a href="/sl/igra" target="_blank" rel="noreferrer">69slam.si/sl/igra</a> (tudi /hr/igra in /en/igra). Kdor doseže 500 točk dobi GAME10 (−10 %), 1000 točk PLAY20 (−20 %), oboje samo na neznižane izdelke in 1× na kupca. Kodi urejaš v zavihku Kode za popust.</div>
+      {!d ? <div className="adm-empty">Nalagam …</div> : <>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
+          {box("Odigranih iger", s.games || 0, `zadnjih 7 dni: ${s.games7 || 0}`)}
+          {box("Povprečje / rekord", `${s.avg || 0} / ${s.best || 0}`, "točk")}
+          {box("Igralcev z e-mailom", s.players || 0, `GAME10: ${s.g10 || 0} · PLAY20: ${s.p20 || 0}`)}
+          {box("Naročila s kodo", s.orders || 0, eur(s.revenue || 0))}
+        </div>
+        <div className="adm-card adm-scroll">
+          <table className="adm-tbl">
+            <thead><tr><th>E-mail</th><th className="r">Točke</th><th>Koda</th><th>Jezik</th><th>Mail</th><th>Kdaj</th></tr></thead>
+            <tbody>
+              {!(d.claims || []).length ? <tr><td colSpan={6} className="adm-empty">Še nihče ni zahteval kode.</td></tr> :
+               d.claims.map((c) => (
+                <tr key={c.id}>
+                  <td className="strong">{c.email}</td>
+                  <td className="r">{c.score}</td>
+                  <td><span className="adm-tag">{c.code}</span></td>
+                  <td className="muted">{LANG[c.lang] || c.lang}</td>
+                  <td>{c.mail_ok ? <span className="adm-tag sub">✓ poslan</span> : c.mail_ok === false ? <span className="adm-tag">napaka</span> : <span className="muted">že poslan</span>}</td>
+                  <td className="muted">{dShort(c.at)}</td>
+                </tr>))}
+            </tbody>
+          </table>
+        </div>
+      </>}
     </>
   );
 }

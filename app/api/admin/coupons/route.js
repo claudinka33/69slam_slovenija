@@ -25,7 +25,7 @@ export async function POST(req) {
   if (!/^[A-Z0-9_-]{3,30}$/.test(code)) return NextResponse.json({ ok: false, message: "Koda: 3–30 znakov, samo črke, številke, - in _." }, { status: 400 });
   if (!Number.isFinite(pct) || pct < 1 || pct > 90) return NextResponse.json({ ok: false, message: "Popust mora biti med 1 in 90 %." }, { status: 400 });
   const d = (v, end) => (v ? new Date(`${v}T${end ? "23:59:59" : "00:00:00"}+02:00`).toISOString() : null);
-  if (b.scope && !["boksarice", "kopalke"].includes(b.scope)) b.scope = null;
+  if (b.scope && !["boksarice", "kopalke", "neznizano"].includes(b.scope)) b.scope = null;
   const min = b.min_order ? Math.round(parseFloat(String(b.min_order).replace(",", ".")) * 100) : 0;
   const max = b.max_uses ? parseInt(b.max_uses, 10) : null;
   const sql = db();

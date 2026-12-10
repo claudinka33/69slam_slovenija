@@ -52,7 +52,7 @@ export default function CheckoutForm({ lang, t }) {
     track("InitiateCheckout", { value: subtotal, items });
   }, [cart.length]);
   // velja boljši popust: koda ALI paket/odprodaja (nikoli oba)
-  const best = (cur, base, group) => (!coupon || (coupon.scope && coupon.scope !== group) ? cur : coupon.stack ? Math.round(cur * (1 - coupon.percent / 100) * 100) / 100 : Math.min(cur, Math.round(base * (1 - coupon.percent / 100) * 100) / 100));
+  const best = (cur, base, group) => (!coupon || (coupon.scope === "neznizano" ? cur < base : coupon.scope && coupon.scope !== group) ? cur : coupon.stack ? Math.round(cur * (1 - coupon.percent / 100) * 100) / 100 : Math.min(cur, Math.round(base * (1 - coupon.percent / 100) * 100) / 100));
   const lineTotal = (c) => {
     if (c.bundle) return c.items.reduce((a, x) => { const p = byId(x.id); const base = p?.price || 0; return a + best(+(base * 0.85).toFixed(2), base, p?.group); }, 0);
     const p = byId(c.id); return best(p?.effPrice || 0, p?.price || 0, p?.group) * c.qty;
