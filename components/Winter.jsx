@@ -41,6 +41,12 @@ export function Snow({ initial = null }) {
   );
 }
 
+/** Slika v heroju: pozimi škatlica v roki, sicer običajna. */
+export function HeroImage({ initial, normal, winter }) {
+  const phase = useSeason(initial);
+  return <div className={`heroimg ${phase ? "hz" : ""}`}>{phase ? winter : normal}</div>;
+}
+
 /** Besedilo v heroju: zimska različica od decembra do konca februarja. */
 export function HeroText({ lang, initial, t, rating, specs, children }) {
   const phase = useSeason(initial);

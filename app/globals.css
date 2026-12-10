@@ -962,3 +962,4 @@ html,body{overflow-x:clip;}
   .fpanel .fgrp{width:100%;}
   .fpanel .filters{overflow-x:auto;margin:0 -16px;padding:0 16px 2px;}
 }
+.hero2 .heroimg.hz img{object-position:right center;}

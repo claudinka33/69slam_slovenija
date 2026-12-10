@@ -9,7 +9,7 @@ import DetailShots from "../../components/DetailShots";
 import { CountUp, Ticker } from "../../components/HeroExtras";
 import { REVIEW_SUMMARY } from "../../lib/reviews";
 import { db, dbConfigured } from "../../lib/db";
-import { HeroText, GiftSection } from "../../components/Winter";
+import { HeroText, GiftSection, HeroImage } from "../../components/Winter";
 import { seasonPhase } from "../../lib/season";
 
 // Modeli moških kopalk na prvi strani (prve 3 črke šifre)
@@ -72,7 +72,9 @@ export default async function Home({ params }) {
   return (
     <main>
       <section className={`hero hero2 ${season ? "winter" : ""}`}>
-        <div className="heroimg"><Image src="/img/hero.jpg" alt={tx(lang, "69SLAM moške spodnjice z drznim printom", "69SLAM men's underwear with a bold print", "69SLAM muške bokserice s odvažnim printom")} fill priority sizes="100vw" /></div>
+        <HeroImage initial={season}
+          normal={<Image src="/img/hero.jpg" alt={tx(lang, "69SLAM moške spodnjice z drznim printom", "69SLAM men's underwear with a bold print", "69SLAM muške bokserice s odvažnim printom")} fill priority sizes="100vw" />}
+          winter={<Image src="/img/hero-zima.jpg" alt={tx(lang, "Darilna škatlica 69SLAM s spodnjicami v ženski roki", "69SLAM gift box with boxers held in a woman's hand", "Poklon kutija 69SLAM s boksericama u ženskoj ruci")} fill priority sizes="100vw" />} />
         <div className="wrap">
           <HeroText lang={lang} initial={season} t={t}
             rating={<div className="hrate"><span>★★★★★</span> <b>{REVIEW_SUMMARY.rating}</b> · {REVIEW_SUMMARY.count} {tx(lang, "ocen kupcev", "customer reviews", "recenzija kupaca")}</div>}
