@@ -86,6 +86,8 @@ kbd{display:inline-block;min-width:22px;padding:0 5px;border-radius:6px;backgrou
 .ib{pointer-events:auto;width:44px;height:44px;border-radius:12px;border:0;background:rgba(10,10,10,.72);display:grid;place-items:center}
 .col{display:flex;flex-direction:column;gap:6px}
 @media(max-width:400px){#rad{width:70px;height:70px}.hb{padding:7px 10px}}
+#claimBtn{position:fixed;left:50%;top:max(100px,calc(env(safe-area-inset-top) + 92px));transform:translateX(-50%);z-index:4;min-height:44px;padding:0 18px;border:0;border-radius:50px;background:var(--y);color:var(--k);font-weight:900;font-size:14px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.3);animation:pulse 1.2s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:translateX(-50%) scale(1.06)}}
 #msg{position:fixed;left:50%;top:26%;transform:translate(-50%,-8px);padding:10px 20px;border-radius:12px;background:var(--k);font-weight:900;text-transform:uppercase;font-size:clamp(18px,4.6vw,28px);text-align:center;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:4;max-width:92vw}
 #msg.show{opacity:1;transform:translate(-50%,0)}#msg.good{background:var(--r)}#msg.gold{background:var(--y);color:var(--k)}
 #hint{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(10,10,10,.7);border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;text-align:center;pointer-events:none;z-index:3;width:max-content;max-width:94vw}
@@ -113,6 +115,7 @@ kbd{display:inline-block;min-width:22px;padding:0 5px;border-radius:6px;backgrou
   </div>
  </div>
 </div>
+<button id="claimBtn" hidden data-t="claimb">🎁 Končaj in prevzemi −20 %</button>
 <div id="msg"></div>
 <div id="hint" hidden></div>
 <div id="joy" hidden><div id="knob"></div></div>
@@ -166,7 +169,7 @@ label.ok input{width:20px;height:20px;accent-color:var(--r);flex:none;margin-top
   <div class="best" id="best1"></div>
  </div>
 </div>
-<div id="paused" class="ov" hidden><div class="card"><h2 data-t="pause">Pavza</h2><p class="sub" data-t="wait">Val te počaka.</p><button class="go" id="resume" data-t="resume">Nadaljuj</button><button class="sec" id="quit" data-t="quit">Nazaj v meni</button></div></div>
+<div id="paused" class="ov" hidden><div class="card"><h2 data-t="pause">Pavza</h2><p class="sub" data-t="wait">Val te počaka.</p><button class="go" id="resume" data-t="resume">Nadaljuj</button><button class="sec" id="finish" data-t="finish">Končaj igro</button><button class="sec" id="quit" data-t="quit">Nazaj v meni</button></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script>
@@ -196,6 +199,7 @@ const DT={
  prod:['Surfal si v kopalkah<b id="prodName"></b>Poglej jih na 69slam.si →','You surfed in<b id="prodName"></b>See them on 69slam.si →','Surfao si u kupaćim hlačama<b id="prodName"></b>Pogledaj ih na 69slam.si →'],
  again:['Igraj znova','Play again','Igraj ponovno'],
  other:['Druge kopalke','Other swim shorts','Druge kupaće hlače'],
+ claimb:['🎁 Končaj in prevzemi −20 %','🎁 Finish & claim −20 %','🎁 Završi i preuzmi −20 %'],finish:['Končaj igro','End game','Završi igru'],
  pause:['Pavza','Pause','Pauza'],wait:['Val te počaka.','The wave will wait.','Val te čeka.'],resume:['Nadaljuj','Resume','Nastavi'],quit:['Nazaj v meni','Back to menu','Natrag na izbornik']
 };
 function applyLang(){const i=LANG==='en'?1:LANG==='hr'?2:0;document.documentElement.lang=LANG;
@@ -595,7 +599,7 @@ function tick(dt){
   if(ns<maxS){const[x,z]=ringPos(55,95);add('shark',0,0,{cx:x,cz:z,rr:3+Math.random()*4,ang:Math.random()*TAU,sp:.45+Math.random()*.45})}
   if(nc<6){const[x,z]=ringPos(45,90);add('coin',x,z)}
   if(!got1&&score>=T1){got1=true;flash(L('−10 % odklenjeno!','−10 % unlocked!','−10 % otključano!'),'gold');blip(784,.15,'sine',.2);setTimeout(()=>blip(1175,.25,'sine',.2),120)}
-  if(!got2&&score>=T2){got2=true;flash(L('−20 % odklenjeno!','−20 % unlocked!','−20 % otključano!'),'gold');blip(784,.15,'sine',.2);setTimeout(()=>blip(1568,.3,'sine',.2),120)}}
+  if(!got2&&score>=T2){got2=true;$('claimBtn').hidden=false;flash(L('−20 % odklenjeno!','−20 % unlocked!','−20 % otključano!'),'gold');blip(784,.15,'sine',.2);setTimeout(()=>blip(1568,.3,'sine',.2),120)}}
  if(state==='dying'){endT-=dt;if(endT<=0)showEnd()}
  // pena lomljenih valov
  for(const w of waves){if(w.age<5||w.A<.6)continue;const n=Math.abs(w.bx-P.x)<70?5:0;
@@ -662,11 +666,11 @@ function hint(){let t='';
 
 /* ---------- zasloni ---------- */
 if(coarse){const hs=$('hint').style;hs.bottom='auto';hs.top='max(150px,calc(env(safe-area-inset-top) + 140px))'}
-function startGame(){audioInit();newGame();state='run';$('menu').hidden=true;$('end').hidden=true;$('paused').hidden=true;$('hud').hidden=false;$('hint').hidden=false;$('pad').hidden=!coarse;lastHint=''}
+function startGame(){$('claimBtn').hidden=true;audioInit();newGame();state='run';$('menu').hidden=true;$('end').hidden=true;$('paused').hidden=true;$('hud').hidden=false;$('hint').hidden=false;$('pad').hidden=!coarse;lastHint=''}
 function pause(){if(state!=='run')return;state='pause';$('paused').hidden=false;for(const k in keys)keys[k]=false}
-function toMenu(){state='menu';$('menu').hidden=false;$('end').hidden=true;$('paused').hidden=true;$('hud').hidden=true;$('hint').hidden=true;$('pad').hidden=true;menuScene()}
+function toMenu(){$('claimBtn').hidden=true;state='menu';$('menu').hidden=false;$('end').hidden=true;$('paused').hidden=true;$('hud').hidden=true;$('hint').hidden=true;$('pad').hidden=true;menuScene()}
 function showEnd(){
- state='end';const s=Math.floor(score);if(LIVE)try{fetch('/api/igra',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'end',score:s,lang:LANG})}).catch(()=>{})}catch(_){}if(s>best){best=s;ls.set('ff69surfBest',s)}showBest();
+ state='end';$('claimBtn').hidden=true;const s=Math.floor(score);if(LIVE)try{fetch('/api/igra',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'end',score:s,lang:LANG})}).catch(()=>{})}catch(_){}if(s>best){best=s;ls.set('ff69surfBest',s)}showBest();
  $('hud').hidden=true;$('hint').hidden=true;$('pad').hidden=true;$('end').hidden=false;$('fs').textContent=s;
  $('got').hidden=true;$('er').textContent='';
  const w=$('won');if(s>=T1){const p=s>=T2?20:10;w.className='won';w.textContent=L('Odklenjeno: −','Unlocked: −','Otključano: −')+p+' %';$('cd').textContent=p===20?'PLAY20':'GAME10';$('claim').hidden=false}
@@ -677,7 +681,7 @@ function showEnd(){
 $('designs').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;design=+b.dataset.i;ls.set('ff69surfD',design);
  document.querySelectorAll('#designs .opt').forEach(x=>x.classList.toggle('on',x===b));mShort.map=printTex[design];mShort.needsUpdate=true});
 $('play').onclick=startGame;$('again').onclick=startGame;$('toMenu').onclick=toMenu;$('quit').onclick=toMenu;
-$('pz').onclick=pause;$('resume').onclick=()=>{state='run';$('paused').hidden=true};
+$('pz').onclick=pause;$('claimBtn').onclick=()=>{if(state==='run'||state==='pause'){$('paused').hidden=true;showEnd()}};$('finish').onclick=()=>{$('paused').hidden=true;showEnd()};$('resume').onclick=()=>{state='run';$('paused').hidden=true};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 const LIVE=/69slam|vercel\.app$/.test(location.hostname);if(LIVE)document.querySelectorAll('.pv').forEach(x=>x.hidden=true);
 $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=$('em').value.trim();
