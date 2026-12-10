@@ -962,4 +962,9 @@ html,body{overflow-x:clip;}
   .fpanel .fgrp{width:100%;}
   .fpanel .filters{overflow-x:auto;margin:0 -16px;padding:0 16px 2px;}
 }
-.hero2 .heroimg.hz img{object-position:right center;}
+/* zimska slika: na desni polovici, cela škatlica vidna (brez zooma) */
+.hero2 .heroimg.hz img{object-position:72% center;animation:none;}
+@media (min-width:901px){
+  .hero2 .heroimg.hz{left:auto;right:0;width:58%;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%);mask-image:linear-gradient(90deg,transparent 0,#000 22%);}
+}
