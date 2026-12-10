@@ -9,6 +9,8 @@ import DetailShots from "../../components/DetailShots";
 import { CountUp, Ticker } from "../../components/HeroExtras";
 import { REVIEW_SUMMARY } from "../../lib/reviews";
 import { db, dbConfigured } from "../../lib/db";
+import { HeroText, GiftSection } from "../../components/Winter";
+import { seasonPhase } from "../../lib/season";
 
 // Modeli moških kopalk na prvi strani (prve 3 črke šifre)
 const SWIM_MODELS = [
@@ -61,25 +63,24 @@ export default async function Home({ params }) {
     return pick ? { ...m, p: pick, n: list.length } : null;
   }).filter(Boolean);
   const outlet = getOutletProducts();
+  const season = seasonPhase();
+  // darila: 4 najbolj založeni redni printi spodnjic (brez razprodaje) + najnižja cena
+  const giftPicks = boxers.filter((p) => p.img && !p.sale && !p.outlet).sort((a, b) => b.totalStock - a.totalStock).slice(0, 4)
+    .map((p) => ({ code: p.code, slug: p.slug, name: p.name, img: p.img, price: p.price, effPrice: p.effPrice }));
+  const giftFrom = boxers.filter((p) => !p.outlet && !p.sale).reduce((m, p) => Math.min(m, p.price), Infinity);
 
   return (
     <main>
-      <section className="hero hero2">
+      <section className={`hero hero2 ${season ? "winter" : ""}`}>
         <div className="heroimg"><Image src="/img/hero.jpg" alt={tx(lang, "69SLAM moške spodnjice z drznim printom", "69SLAM men's underwear with a bold print", "69SLAM muške bokserice s odvažnim printom")} fill priority sizes="100vw" /></div>
         <div className="wrap">
-          <div>
-            <span className="kicker">{t.kicker}</span>
-            <h1>{t.h1a}<br /><em>{t.h1b}</em></h1>
-            <p className="sub">{t.sub}</p>
-            <div className="hrate"><span>★★★★★</span> <b>{REVIEW_SUMMARY.rating}</b> · {REVIEW_SUMMARY.count} {tx(lang, "ocen kupcev", "customer reviews", "recenzija kupaca")}</div>
-            <div className="specs">
+          <HeroText lang={lang} initial={season} t={t}
+            rating={<div className="hrate"><span>★★★★★</span> <b>{REVIEW_SUMMARY.rating}</b> · {REVIEW_SUMMARY.count} {tx(lang, "ocen kupcev", "customer reviews", "recenzija kupaca")}</div>}
+            specs={<div className="specs">
               <div className="spec"><CountUp to={products.filter((p) => p.totalStock > 0).length} /><span>{t.spec1}</span></div>
               <div className="spec"><CountUp to={500} suffix="+" /><span>{t.spec2}</span></div>
               <div className="spec"><CountUp to={15} prefix="−" suffix=" %" ms={900} /><span>{t.spec3}</span></div>
-            </div>
-            <Link className="cta" href={`/${lang}/spodnjice`}>{t.cta_shop}</Link>
-            <Link className="cta ghost" href={`/${lang}/kopalke`}>{t.cta_why}</Link>
-          </div>
+            </div>} />
         </div>
       </section>
 
@@ -99,6 +100,8 @@ export default async function Home({ params }) {
           <div className="usp"><span className="dot">▸</span><span>{t.usp4}</span></div>
         </div>
       </section>
+
+      <GiftSection lang={lang} initial={season} t={t} picks={giftPicks} fromPrice={Number.isFinite(giftFrom) ? giftFrom : null} />
 
       {outlet.length > 0 && (
         <Link href={`/${lang}/vse-more-ven`} className="outbar">

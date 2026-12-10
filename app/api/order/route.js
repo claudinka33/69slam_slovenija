@@ -158,6 +158,9 @@ export async function POST(req) {
             ${c.zip}, ${c.city}, ${cc.code}, ${lang}, ${subtotal}, ${shipping}, ${codFee}, ${total}, ${couponCode}, ${discount}, ${campaignId})
     RETURNING id, number`;
   if (pickup) await sql`UPDATE orders SET pickup = ${JSON.stringify(pickup)}::jsonb WHERE id = ${order.id}`;
+  // »To je darilo« — spodnjice zapakiramo v darilno škatlico 69SLAM (brezplačno, samo ob spodnjicah)
+  if (body.gift === true && items.some((it) => it.bundle_key || products[it.code]?.group === "boksarice"))
+    await sql`UPDATE orders SET gift = true WHERE id = ${order.id}`;
 
   // lastna anonimna statistika (brez piškotkov): naročilo poveže z obiskom istega dne
   try {

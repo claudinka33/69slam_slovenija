@@ -6,8 +6,20 @@ import { usePathname } from "next/navigation";
 import { useCart } from "./CartContext";
 import { LANGS } from "../lib/i18n";
 import Search from "./Search";
+import { useSeason } from "./Winter";
+import { tx } from "../lib/i18n";
 
-export default function Header({ lang, t }) {
+export default function Header({ lang, t, season = null }) {
+  const phase = useSeason(season);
+  const ship = (t.topbar || "").replace(/^🚚\s*/, "").split(" · ")[0];
+  const topbar = phase === "xmas"
+    ? tx(lang, "🎁 Darilna škatlica 69SLAM brezplačno · Za božič naroči do 18. 12.", "🎁 Free 69SLAM gift box · Order by 18 Dec for Christmas", "🎁 Poklon kutija 69SLAM besplatno · Za Božić naruči do 18. 12.")
+    : phase === "winter"
+    ? `❄ ${tx(lang, "Darilna škatlica 69SLAM brezplačno", "Free 69SLAM gift box", "Poklon kutija 69SLAM besplatno")} · ${ship}`
+    : t.topbar;
+  const topShort = phase === "xmas"
+    ? tx(lang, "🎁 Darilna škatlica brezplačno · Naroči do 18. 12.", "🎁 Free gift box · Order by 18 Dec", "🎁 Poklon kutija besplatno · Naruči do 18. 12.")
+    : phase === "winter" ? `❄ ${tx(lang, "Darilna škatlica brezplačno", "Free gift box", "Poklon kutija besplatno")} · ${ship}` : null;
   const { count, setDrawerOpen } = useCart();
   const pathname = usePathname() || `/${lang}`;
   const rest = pathname.replace(/^\/(sl|hr|en)/, "") || "";
@@ -30,7 +42,7 @@ export default function Header({ lang, t }) {
 
   return (
     <header className="site">
-      <div className="topbar">{t.topbar}</div>
+      <div className={`topbar ${phase ? "winter" : ""}`}>{topShort ? <><span className="tb-long">{topbar}</span><span className="tb-short">{topShort}</span></> : topbar}</div>
       <div className="wrap hrow">
         <button className={`burger ${menu ? "open" : ""}`} aria-label={lang === "en" ? "Menu" : lang === "hr" ? "Izbornik" : "Meni"} aria-expanded={menu} onClick={() => setMenu(!menu)}>
           <span /><span /><span />

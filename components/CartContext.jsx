@@ -21,6 +21,9 @@ export function CartProvider({ children, products: initialProducts, lang = "sl" 
   const [bundleOpen, setBundleOpen] = useState(false);
   const [bundlePrefill, setBundlePrefill] = useState(null);
   const [toast, setToastMsg] = useState("");
+  const [gift, setGiftS] = useState(false); // »To je darilo« — pakiranje v darilno škatlico 69SLAM
+  useEffect(() => { try { setGiftS(localStorage.getItem("gift69") === "1"); } catch {} }, []);
+  const setGift = (v) => { setGiftS(!!v); try { localStorage.setItem("gift69", v ? "1" : "0"); } catch {} };
 
   // živa zaloga iz baze (če je na voljo) prepiše posnetek iz kataloga
   useEffect(() => {
@@ -148,7 +151,8 @@ export function CartProvider({ children, products: initialProducts, lang = "sl" 
 
   function clearCart() {
     setCart([]);
-    try { localStorage.removeItem("cart69"); } catch {}
+    setGiftS(false);
+    try { localStorage.removeItem("cart69"); localStorage.removeItem("gift69"); } catch {}
   }
 
   // izračuni
@@ -160,6 +164,8 @@ export function CartProvider({ children, products: initialProducts, lang = "sl" 
     0
   );
   const shipping = shipFor(shipCountry, subtotal); // null = država še ni izbrana
+  // darilna škatlica samo za spodnjice (boksarice, tudi v Paketu 3)
+  const giftable = cart.some((c) => c.bundle || byId(c.id)?.group === "boksarice");
   const singles = cart.filter((c) => !c.bundle && byId(c.id)?.bundleable).reduce((a, c) => a + c.qty, 0);
 
   return (
@@ -170,6 +176,7 @@ export function CartProvider({ children, products: initialProducts, lang = "sl" 
         drawerOpen, setDrawerOpen,
         bundleOpen, setBundleOpen, openBundle, bundlePrefill, addBundle,
         toast, showToast,
+        gift: gift && giftable, setGift, giftable,
         BUNDLE_N, BUNDLE_OFF,
       }}
     >

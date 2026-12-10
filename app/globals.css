@@ -885,3 +885,64 @@ html,body{overflow-x:clip;}
 .pk-h{color:var(--gray);font-size:.8rem}
 .pk-foot{font-size:.76rem;color:var(--gray);margin-top:10px;line-height:1.45}
 .ckgrid>*,.ck2>*{min-width:0}
+
+/* ===== ZIMSKO VZDUŠJE (dec–feb) + darilna škatlica ===== */
+.snow{position:fixed;inset:0;pointer-events:none;z-index:45;overflow:hidden;}
+.snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 4px rgba(10,40,80,.45);animation-name:snowfall;animation-timing-function:linear;animation-iteration-count:infinite;}
+@keyframes snowfall{0%{transform:translate3d(0,-12px,0)}100%{transform:translate3d(var(--drift,0),105vh,0)}}
+@media (prefers-reduced-motion: reduce){.snow{display:none}}
+.topbar.winter{background:linear-gradient(90deg,#0a0a0a,#1b2a3a 50%,#0a0a0a);}
+.hero2.winter::after{content:"";position:absolute;inset:auto 0 0 0;height:90px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,0),rgba(234,242,250,.85));}
+.hero2.winter .kicker{color:#1d6fb8;}
+.hero2.winter .kicker::before{background:#1d6fb8;}
+
+.gifts{background:#0a0a0a;color:#fff;padding:64px 0;position:relative;overflow:hidden;scroll-margin-top:90px;}
+.gifts::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:radial-gradient(#fff 1px,transparent 1.5px),radial-gradient(#fff 1px,transparent 1.5px);
+  background-size:46px 46px,73px 73px;background-position:0 0,23px 31px;}
+.gifts .wrap{position:relative;display:block;}
+.gifts .over{color:#ff8a93;}
+.gifts h2{color:#fff;margin:6px 0 8px;}
+.g-head p{color:#c9d3df;margin:0 0 26px;font-size:1rem;}
+.g-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.g-card{background:#fff;color:#0a0a0a;border-radius:16px;padding:24px;position:relative;display:flex;flex-direction:column;gap:10px;}
+.g-card h3{margin:0;font-size:1.2rem;font-weight:900;text-transform:uppercase;letter-spacing:-.01em;}
+.g-card p{margin:0;color:#444;line-height:1.55;flex:1;}
+.g-card .cta{align-self:flex-start;padding:12px 22px;font-size:.9rem;}
+.g-card .cta.ghost{background:#fff;color:#0a0a0a;border:2px solid #0a0a0a;box-shadow:none;}
+.g-dark{background:#e63946;color:#fff;}
+.g-dark p{color:#fff;opacity:.92;}
+.g-dark .cta{background:#0a0a0a;box-shadow:none;}
+.g-tag{position:absolute;top:16px;right:16px;background:#0a0a0a;color:#fff;font-weight:900;border-radius:50px;padding:5px 12px;font-size:.8rem;}
+.g-boxcard{flex-direction:row;align-items:center;gap:18px;}
+.gbox{flex:0 0 96px;height:96px;position:relative;}
+.gbox-lid{position:absolute;top:8px;left:-4px;right:-4px;height:22px;background:#1a1a1a;border-radius:4px;z-index:2;box-shadow:0 3px 0 rgba(0,0,0,.25);}
+.gbox-body{position:absolute;top:28px;left:0;right:0;bottom:0;background:#0a0a0a;border-radius:0 0 6px 6px;display:flex;align-items:center;justify-content:center;}
+.gbox-body img{width:62%;height:auto;opacity:.95;}
+.gbox::before{content:"";position:absolute;top:8px;bottom:0;left:50%;width:10px;margin-left:-5px;background:#e63946;z-index:3;}
+.gbow{position:absolute;top:-14px;left:50%;width:34px;height:18px;margin-left:-17px;z-index:4;}
+.gbow::before,.gbow::after{content:"";position:absolute;top:0;width:16px;height:16px;border:4px solid #e63946;border-radius:50% 50% 0 50%;}
+.gbow::before{left:0;transform:rotate(-20deg);}
+.gbow::after{right:0;transform:rotate(20deg) scaleX(-1);}
+.g-picks{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px;}
+.g-pick{background:#161616;border-radius:16px;padding:10px;text-decoration:none;color:#fff;display:flex;flex-direction:column;gap:4px;transition:transform .15s;}
+.g-pick:hover{transform:translateY(-3px);}
+.g-pick span{display:block;aspect-ratio:1/1;border-radius:12px;background:#f5f5f7 center/cover no-repeat;margin-bottom:6px;}
+.g-pick b{font-size:.85rem;text-transform:uppercase;}
+.g-pick small{color:#c9d3df;font-weight:700;}
+.g-pick s{opacity:.6;}
+@media (max-width:860px){
+  .gifts{padding:44px 0;}
+  .g-cards{grid-template-columns:1fr;}
+  .g-picks{grid-template-columns:repeat(2,1fr);}
+}
+
+.gifttog{display:flex;gap:10px;align-items:center;border:2px dashed #e0e0e0;border-radius:12px;padding:10px 12px;margin:0 0 12px;cursor:pointer;background:#fff;transition:all .15s;text-transform:none;letter-spacing:0;font-weight:500;}
+.gifttog input{width:20px;height:20px;accent-color:#e63946;flex:0 0 auto;margin:0;}
+.gifttog .gt-ico{font-size:1.4rem;}
+.gifttog b{display:block;font-size:.92rem;color:#0a0a0a;font-weight:800;}
+.gifttog small{display:block;font-size:.78rem;color:#666;line-height:1.35;}
+.gifttog.on{border-style:solid;border-color:#e63946;background:#fde8ea;}
+.topbar .tb-short{display:none;}
+@media(max-width:600px){.topbar .tb-long{display:none;}.topbar .tb-short{display:inline;}}

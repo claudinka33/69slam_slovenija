@@ -9,10 +9,11 @@ import { COD_FEE, country as countryOf, countryOptions, shipFor } from "../lib/s
 import { storedPromo } from "./usePromo";
 import { emailSuggestion } from "../lib/emailCheck";
 import PickupPicker from "./PickupPicker";
+import { GiftToggle } from "./Winter";
 
 
 export default function CheckoutForm({ lang, t }) {
-  const { cart, byId, subtotal, shipping, shipCountry, setShipCountry, bundlePrice, clearCart } = useCart();
+  const { cart, byId, subtotal, shipping, shipCountry, setShipCountry, bundlePrice, clearCart, gift } = useCart();
   const cInfo = countryOf(shipCountry);
   const codOk = !!cInfo?.cod;
   const [pay, setPay] = useState("card");
@@ -120,7 +121,7 @@ export default function CheckoutForm({ lang, t }) {
       const res = await fetch("/api/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customer: data, payment: pay, cart, lang, coupon: coupon?.code || null, ad: adCookies() }),
+        body: JSON.stringify({ customer: data, payment: pay, cart, lang, coupon: coupon?.code || null, gift: !!gift, ad: adCookies() }),
       });
       const out = await res.json();
       if (out.ok && out.redirect) {
@@ -287,6 +288,7 @@ export default function CheckoutForm({ lang, t }) {
           );
         })}
         <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "12px 0" }} />
+        <GiftToggle lang={lang} />
         <div className="ckcode">
           <input placeholder={tx(lang, "Koda za popust", "Discount code", "Kod za popust")} value={code}
             onChange={(e) => { setCode(e.target.value.toUpperCase()); if (coupon) setCoupon(null); }}

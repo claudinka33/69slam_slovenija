@@ -4,6 +4,7 @@ import { useCart } from "./CartContext";
 import { sizeLabel } from "../lib/sizes";
 import { fmt } from "../lib/i18n";
 import PromoHint from "./PromoHint";
+import { GiftToggle } from "./Winter";
 import { countryName } from "../lib/shipping";
 import { tx } from "../lib/i18n";
 
@@ -67,6 +68,7 @@ export default function CartDrawer({ lang, t }) {
                 <button onClick={openBundle}>{t.bundle_cta}</button>
               </div>
             )}
+            <GiftToggle lang={lang} />
             <PromoHint lang={lang} />
             <div className="trow"><span>{t.subtotal}</span><b>{fmt(subtotal)}</b></div>
             <div className="trow"><span>{t.shipping}{shipCountry ? ` (${countryName(shipCountry, lang)})` : ""}</span><b>{shipping == null ? tx(lang, "na blagajni", "at checkout", "na blagajni") : shipping === 0 ? t.ship_free : fmt(shipping)}</b></div>

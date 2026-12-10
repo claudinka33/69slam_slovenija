@@ -10,6 +10,8 @@ import BundleBuilder from "../../components/BundleBuilder";
 import Consent, { ConsentLink } from "../../components/Consent";
 import PromoSlide from "../../components/PromoSlide";
 import StatsBeacon from "../../components/StatsBeacon";
+import { Snow } from "../../components/Winter";
+import { seasonPhase } from "../../lib/season";
 
 export function generateStaticParams() {
   return LANGS.map((lang) => ({ lang }));
@@ -20,12 +22,13 @@ export default async function LangLayout({ children, params }) {
   const { lang } = await params;
   if (!LANGS.includes(lang)) notFound();
   const t = getDict(lang);
+  const season = seasonPhase();
   const products = getProducts({ withEmpty: true }).map(slimProduct);
 
   return (
     <CartProvider products={products} lang={lang}>
       <StatsBeacon />
-      <Header lang={lang} t={t} />
+      <Header lang={lang} t={t} season={season} />
       {children}
       <footer className="site" id="faq">
         <div className="wrap" style={{ display: "block" }}><Newsletter lang={lang} /></div>
@@ -68,6 +71,7 @@ export default async function LangLayout({ children, params }) {
       <BundleBuilder t={t} />
       <Consent lang={lang} />
       <PromoSlide lang={lang} />
+      <Snow initial={season} />
     </CartProvider>
   );
 }

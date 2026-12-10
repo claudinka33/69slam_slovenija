@@ -50,7 +50,7 @@ export async function GET(req) {
     WHERE o.status <> 'preklicano' AND oi.sku <> '-' AND oi.sku <> '' AND o.created_at >= now() - make_interval(days => ${days})
     GROUP BY 1 ORDER BY qty DESC LIMIT 5`;
 
-  const recent = await sql`SELECT id, number, status, name, email, total_cents, created_at, source
+  const recent = await sql`SELECT id, number, status, name, email, total_cents, created_at, source, gift
     FROM orders ORDER BY created_at DESC, id DESC LIMIT 6`;
 
   // seznam dni (tudi dnevi brez prodaje = 0)
