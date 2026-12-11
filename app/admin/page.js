@@ -3374,7 +3374,7 @@ function GamePlays() {
   const box = (t, v, sub) => (<div className="adm-card" style={{ padding: "12px 16px", minWidth: 140, flex: "1 1 140px" }}><div className="muted" style={{ fontSize: 12 }}>{t}</div><div className="strong" style={{ fontSize: 24 }}>{v}</div>{sub && <div className="muted" style={{ fontSize: 12 }}>{sub}</div>}</div>);
   return (
     <>
-      <div className="muted" style={{ marginBottom: 10 }}>Igra je na <a href="/sl/igra" target="_blank" rel="noreferrer">69slam.si/sl/igra</a> (tudi /hr/igra in /en/igra). Kdor doseže 500 točk dobi GAME10 (−10 %), 1000 točk PLAY20 (−20 %), oboje samo na neznižane izdelke in 1× na kupca. Kodi urejaš v zavihku Kode za popust.</div>
+      <div className="muted" style={{ marginBottom: 10 }}>Igra je na <a href="/sl/igra" target="_blank" rel="noreferrer">69slam.si/sl/igra</a> (tudi /hr/igra in /en/igra). Kdor doseže 1000 točk, dobi na e-mail kodo PLAY20 (−20 %), samo za neznižane izdelke in 1× na kupca. (GAME10 se ne podeljuje več, a koda iz že poslanih mailov še velja.) Kodi urejaš v zavihku Kode za popust.</div>
       {!d ? <div className="adm-empty">Nalagam …</div> : <>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
           {box("Odigranih iger", s.games || 0, `zadnjih 7 dni: ${s.games7 || 0}`)}

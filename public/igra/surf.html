@@ -59,7 +59,7 @@ kbd{display:inline-block;min-width:22px;padding:0 5px;border-radius:6px;backgrou
   <div class="lbl" data-t="l1">1. Izberi svoje kopalke</div>
   <div class="opts" id="designs"></div>
   <div class="lbl" data-t="l2">2. Nagrade</div>
-  <div class="tiers"><div class="tier"><b>−10 %</b><span data-t="t500">pri 500 točkah</span></div><div class="tier"><b>−20 %</b><span data-t="t1000">pri 1000 točkah</span></div></div>
+  <div class="tiers" style="grid-template-columns:1fr"><div class="tier"><b>−20 %</b><span data-t="t1000">pri 1000 točkah</span></div></div>
   <p class="note" style="margin-top:8px" data-t="note">Kodo prejmeš na e-mail. Velja za neznižane izdelke.</p>
   <div class="lbl" data-t="l3">Upravljanje</div>
   <div class="keys">
@@ -105,7 +105,7 @@ kbd{display:inline-block;min-width:22px;padding:0 5px;border-radius:6px;backgrou
 #pad .lr button.on .dot{background:var(--r);transform:scale(.94)}
 </style>
 <div id="hud" hidden>
- <div class="hb"><div class="sc" id="sc">0</div><div class="sm"><span id="spd">0</span> km/h · <span id="cnt">točk</span></div><div class="pr"><i id="pb"></i><s></s></div></div>
+ <div class="hb"><div class="sc" id="sc">0</div><div class="sm"><span id="spd">0</span> km/h · <span id="cnt">točk</span></div><div class="pr"><i id="pb"></i></div></div>
  <div class="hr">
   <div class="hb col"><div class="lv" id="lv"></div><div class="sm cn"><i>69</i><span id="cn">0</span></div></div>
   <canvas id="rad" width="168" height="168"></canvas>
@@ -157,11 +157,11 @@ label.ok input{width:20px;height:20px;accent-color:var(--r);flex:none;margin-top
     <p class="err" id="er"></p>
     <button class="go" type="submit" style="margin-top:0" data-t="send">Pošlji mi kodo na e-mail</button>
    </form>
-   <p class="note pv" data-t="pv1">Predogled: e-mail se še nikamor ne shrani.</p>
+   <p class="note prv" data-t="pv1">Predogled: e-mail se še nikamor ne shrani.</p>
   </div>
   <div id="got" hidden>
    <div class="code" style="display:block;text-align:center" data-t="sent"><b style="font-size:20px;display:block">✓ Koda je na poti!</b><span style="font-size:14px;color:#c9c9cf">Poslali smo jo na <span id="sentTo"></span>. Preveri tudi mapo Promocije ali Vsiljena pošta.</span></div>
-   <p class="note pv"><span data-t="pv2">Predogled: e-mail se še ne pošlje. Koda bi bila</span> <span id="cd">GAME10</span>.</p>
+   <p class="note prv"><span data-t="pv2">Predogled: e-mail se še ne pošlje. Koda bi bila</span> <span id="cd">PLAY20</span>.</p>
   </div>
   <a class="prod" id="prod" href="https://69slam.si/sl/kopalke" target="_blank" rel="noopener"><i id="prodImg"></i><span data-t="prod">Surfal si v kopalkah<b id="prodName"></b>Poglej jih na 69slam.si →</span></a>
   <button class="go" id="again" data-t="again">Igraj znova</button>
@@ -598,7 +598,6 @@ function tick(dt){
   if(nr<3){const[x,z]=ringPos(60,95);add('rock',x,z)}
   if(ns<maxS){const[x,z]=ringPos(55,95);add('shark',0,0,{cx:x,cz:z,rr:3+Math.random()*4,ang:Math.random()*TAU,sp:.45+Math.random()*.45})}
   if(nc<6){const[x,z]=ringPos(45,90);add('coin',x,z)}
-  if(!got1&&score>=T1){got1=true;flash(L('−10 % odklenjeno!','−10 % unlocked!','−10 % otključano!'),'gold');blip(784,.15,'sine',.2);setTimeout(()=>blip(1175,.25,'sine',.2),120)}
   if(!got2&&score>=T2){got2=true;$('claimBtn').hidden=false;flash(L('−20 % odklenjeno!','−20 % unlocked!','−20 % otključano!'),'gold');blip(784,.15,'sine',.2);setTimeout(()=>blip(1568,.3,'sine',.2),120)}}
  if(state==='dying'){endT-=dt;if(endT<=0)showEnd()}
  // pena lomljenih valov
@@ -642,7 +641,7 @@ function visual(dt){
 
 /* ---------- HUD ---------- */
 function hud(){$('sc').textContent=Math.floor(score);$('cn').textContent=coins;$('lv').innerHTML=[0,1,2].map(i=>i<lives?'♥':'<span class="off">♥</span>').join('');
- $('pb').style.width=Math.min(score/T2*100,100)+'%';$('cnt').textContent=got2?L('−20 % odklenjeno','−20 % unlocked','−20 % otključano'):got1?L('−10 % odklenjeno','−10 % unlocked','−10 % otključano'):L('točk','points','bodova')}
+ $('pb').style.width=Math.min(score/T2*100,100)+'%';$('cnt').textContent=got2?L('−20 % odklenjeno','−20 % unlocked','−20 % otključano'):L('točk','points','bodova')}
 const rc=$('rad').getContext('2d');
 function radar(){const W=168,C=84,RG=75,K=(C-8)/RG;rc.clearRect(0,0,W,W);
  const fx=Math.sin(P.h),fz=-Math.cos(P.h),rx=Math.cos(P.h),rz=Math.sin(P.h);
@@ -673,8 +672,8 @@ function showEnd(){
  state='end';$('claimBtn').hidden=true;const s=Math.floor(score);if(LIVE)try{fetch('/api/igra',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'end',score:s,lang:LANG})}).catch(()=>{})}catch(_){}if(s>best){best=s;ls.set('ff69surfBest',s)}showBest();
  $('hud').hidden=true;$('hint').hidden=true;$('pad').hidden=true;$('end').hidden=false;$('fs').textContent=s;
  $('got').hidden=true;$('er').textContent='';
- const w=$('won');if(s>=T1){const p=s>=T2?20:10;w.className='won';w.textContent=L('Odklenjeno: −','Unlocked: −','Otključano: −')+p+' %';$('cd').textContent=p===20?'PLAY20':'GAME10';$('claim').hidden=false}
- else{w.className='won no';w.textContent=L(`Še ${T1-s} točk do −10 %`,`${T1-s} more points to −10 %`,`Još ${T1-s} bodova do −10 %`);$('claim').hidden=true}
+ const w=$('won');if(s>=T2){const p=20;w.className='won';w.textContent=L('Odklenjeno: −','Unlocked: −','Otključano: −')+p+' %';$('cd').textContent=p===20?'PLAY20':'GAME10';$('claim').hidden=false}
+ else{w.className='won no';w.textContent=L(`Še ${T2-s} točk do −20 %`,`${T2-s} more points to −20 %`,`Još ${T2-s} bodova do −20 %`);$('claim').hidden=true}
  const fm=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
  $('eStats').innerHTML=[[L('Čas surfanja','Surf time','Vrijeme surfanja'),fm(run.t)],[L('Ujeti valovi','Waves caught','Uhvaćeni valovi'),run.waves],[L('Triki','Tricks','Trikovi'),run.tricks],[L('V cevi','In the barrel','U cijevi'),run.tube.toFixed(1)+' s'],[L('Najboljši trik','Best trick','Najbolji trik'),run.best||'–'],[L('Žetoni 69','69 tokens','Žetoni 69'),coins],[L('Najvišja hitrost','Top speed','Najveća brzina'),Math.round(run.maxV*3.6)+' km/h']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
  $('prodName').textContent=PRINTS[design].name;$('prodImg').style.backgroundImage=`url(${PRINTS[design].src})`}
@@ -683,7 +682,7 @@ $('designs').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b
 $('play').onclick=startGame;$('again').onclick=startGame;$('toMenu').onclick=toMenu;$('quit').onclick=toMenu;
 $('pz').onclick=pause;$('claimBtn').onclick=()=>{if(state==='run'||state==='pause'){$('paused').hidden=true;showEnd()}};$('finish').onclick=()=>{$('paused').hidden=true;showEnd()};$('resume').onclick=()=>{state='run';$('paused').hidden=true};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-const LIVE=/69slam|vercel\.app$/.test(location.hostname);if(LIVE)document.querySelectorAll('.pv').forEach(x=>x.hidden=true);
+const LIVE=/69slam|vercel\.app$/.test(location.hostname);if(LIVE)document.querySelectorAll('.prv').forEach(x=>x.hidden=true);
 $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=$('em').value.trim();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){$('er').textContent=L('Vpiši veljaven e-mail.','Enter a valid e-mail.','Upiši ispravnu e-mail adresu.');return}
  if(!$('gd').checked){$('er').textContent=L('Za kodo potrdi prejemanje e-novic.','To get the code, agree to receive e-mails.','Za kod potvrdi primanje e-novosti.');return}

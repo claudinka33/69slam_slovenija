@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const M = {
   email: ["Vpiši pravilen e-mail.", "Enter a valid e-mail.", "Upiši ispravnu e-mail adresu."],
   consent: ["Za kodo potrdi prejemanje e-novic.", "To get the code, agree to receive e-mails.", "Za kod potvrdi primanje e-novosti."],
-  score: ["Za kodo rabiš vsaj 500 točk.", "You need at least 500 points for a code.", "Za kod trebaš barem 500 bodova."],
+  score: ["Za kodo rabiš vsaj 1000 točk.", "You need at least 1000 points for a code.", "Za kod trebaš barem 1000 bodova."],
   later: ["Poskusi kasneje.", "Please try again later.", "Pokušaj kasnije."],
   fail: ["E-maila nismo mogli poslati. Preveri naslov in poskusi znova.", "We couldn't send the e-mail. Check the address and try again.", "E-mail nismo mogli poslati. Provjeri adresu i pokušaj ponovno."],
 };

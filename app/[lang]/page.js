@@ -164,14 +164,13 @@ export default async function Home({ params }) {
         <div className="wrap">
           <div className="gb-txt">
             <div className="over">❄️ {tx(lang, "Igra · Zimski surf", "Game · Winter Surf", "Igra · Zimski surf")}</div>
-            <h2>{tx(lang, "Ujemi val in osvoji do −20 %", "Catch a wave and win up to −20 %", "Uhvati val i osvoji do −20 %")}</h2>
+            <h2>{tx(lang, "Ujemi val in osvoji −20 %", "Catch a wave and win −20 %", "Uhvati val i osvoji −20 %")}</h2>
             <p>{tx(lang,
               "Naš surfer v božični kapi in kopalkah 69SLAM te čaka na valu. Surfaj, skači in pobiraj žetone 69. Ko zbereš dovolj točk, ti kodo za popust pošljemo na e-mail.",
               "Our surfer in a Christmas beanie and 69SLAM swim shorts is waiting on the wave. Surf, jump and collect 69 tokens. Score enough points and we'll e-mail you a discount code.",
               "Naš surfer u božićnoj kapi i 69SLAM kupaćim hlačama čeka te na valu. Surfaj, skači i skupljaj žetone 69. Kad skupiš dovoljno bodova, kod za popust šaljemo ti e-mailom.")}</p>
             <div className="gb-tiers">
-              <span><b>−10 %</b>{tx(lang, "500 točk", "500 points", "500 bodova")}</span>
-              <span><b>−20 %</b>{tx(lang, "1000 točk", "1000 points", "1000 bodova")}</span>
+              <span><b>−20 %</b>{tx(lang, "pri 1000 točkah", "at 1000 points", "za 1000 bodova")}</span>
             </div>
             <a className="cta" href={`/${lang}/igra`}>{tx(lang, "Igraj zdaj →", "Play now →", "Igraj sada →")}</a>
             <p className="gb-note">{tx(lang, "Velja za neznižane izdelke, 1× na kupca.", "Valid on full-price items, once per customer.", "Vrijedi za proizvode koji nisu sniženi, 1× po kupcu.")}</p>
