@@ -30,8 +30,22 @@ export async function POST(req) {
   await ensureSchema();
   const sql = db();
 
+  const sid = String(b?.sid || "").slice(0, 40) || null;
+  const device = ["telefon", "racunalnik"].includes(b?.device) ? b.device : null;
+  const design = String(b?.design || "").slice(0, 40) || null;
+  if (b?.type === "visit" || b?.type === "start") {
+    await sql`INSERT INTO game_plays (kind, score, lang, sid, device, design) VALUES (${b.type}, 0, ${lang}, ${sid}, ${device}, ${design})`;
+    return NextResponse.json({ ok: true });
+  }
   if (b?.type === "end") {
-    await sql`INSERT INTO game_plays (score, lang) VALUES (${score}, ${lang})`;
+    const n = (v) => Math.max(0, Math.min(100000, Math.floor(Number(v) || 0)));
+    const cr = b?.crashes || {};
+    const stats = {
+      secs: n(b?.secs), waves: n(b?.waves), tricks: n(b?.tricks), coins: n(b?.coins), tube: n(b?.tube),
+      best: b?.best ? String(b.best).slice(0, 40) : null, lives: n(b?.lives), pena: n(b?.pena), quit: !!b?.quit,
+      crashes: { skala: n(cr.skala), pes: n(cr.pes), skok: n(cr.skok) },
+    };
+    await sql`INSERT INTO game_plays (kind, score, lang, sid, device, design, stats) VALUES ('play', ${score}, ${lang}, ${sid}, ${device}, ${design}, ${JSON.stringify(stats)})`;
     return NextResponse.json({ ok: true });
   }
 
@@ -53,7 +67,7 @@ export async function POST(req) {
     const r = await send({ to: email, subject: gameMailSubject(lang, t.code, t.percent), html, log: { kind: "igra" } });
     mailOk = !r?.error;
   }
-  await sql`INSERT INTO game_plays (email, score, code, lang, mail_ok) VALUES (${email}, ${score}, ${t.code}, ${lang}, ${mailOk})`;
+  await sql`INSERT INTO game_plays (kind, email, score, code, lang, mail_ok, sid) VALUES ('claim', ${email}, ${score}, ${t.code}, ${lang}, ${mailOk}, ${sid})`;
   if (mailOk === false) return bad("fail", 502);
   return NextResponse.json({ ok: true, code: t.code });
 }

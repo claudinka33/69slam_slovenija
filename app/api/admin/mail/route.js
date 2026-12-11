@@ -20,18 +20,39 @@ export async function GET(req) {
     return NextResponse.json({ ok: true, subs });
   }
   if (u.searchParams.get("view") === "igra") {
+    const days = Math.min(90, Math.max(1, Number(u.searchParams.get("days")) || 30));
+    const since = new Date(Date.now() - days * 864e5).toISOString();
     const [s] = await sql`SELECT
-        (SELECT COUNT(*) FROM game_plays WHERE email IS NULL)::int AS games,
-        (SELECT COUNT(*) FROM game_plays WHERE email IS NULL AND at > now() - interval '7 days')::int AS games7,
-        (SELECT COALESCE(ROUND(AVG(score)),0) FROM game_plays WHERE email IS NULL)::int AS avg,
-        (SELECT COALESCE(MAX(score),0) FROM game_plays)::int AS best,
-        (SELECT COUNT(DISTINCT lower(email)) FROM game_plays WHERE email IS NOT NULL)::int AS players,
-        (SELECT COUNT(*) FROM game_plays WHERE code = 'GAME10')::int AS g10,
-        (SELECT COUNT(*) FROM game_plays WHERE code = 'PLAY20')::int AS p20,
-        (SELECT COUNT(*) FROM orders WHERE coupon_code IN ('GAME10','PLAY20') AND status <> 'preklicano')::int AS orders,
-        (SELECT COALESCE(SUM(total_cents),0) FROM orders WHERE coupon_code IN ('GAME10','PLAY20') AND status <> 'preklicano')::int AS revenue`;
-    const claims = await sql`SELECT id, email, score, code, lang, mail_ok, at FROM game_plays WHERE email IS NOT NULL ORDER BY at DESC LIMIT 300`;
-    return NextResponse.json({ ok: true, stats: s, claims });
+        COUNT(*) FILTER (WHERE kind = 'visit')::int AS visits,
+        COUNT(DISTINCT sid) FILTER (WHERE kind = 'visit')::int AS visitors,
+        COUNT(*) FILTER (WHERE kind = 'start')::int AS starts,
+        COUNT(*) FILTER (WHERE kind = 'play')::int AS games,
+        COUNT(*) FILTER (WHERE kind = 'play' AND score >= 1000)::int AS won,
+        COALESCE(ROUND(AVG(score) FILTER (WHERE kind = 'play')), 0)::int AS avg,
+        COALESCE(MAX(score) FILTER (WHERE kind = 'play'), 0)::int AS best,
+        COALESCE(ROUND(AVG((stats->>'secs')::int) FILTER (WHERE kind = 'play')), 0)::int AS secs,
+        COUNT(DISTINCT lower(email)) FILTER (WHERE kind = 'claim')::int AS players,
+        COUNT(*) FILTER (WHERE kind = 'visit' AND device = 'telefon')::int AS phone,
+        COUNT(*) FILTER (WHERE kind = 'visit' AND device = 'racunalnik')::int AS pc,
+        COUNT(*) FILTER (WHERE kind = 'visit' AND lang = 'sl')::int AS l_sl,
+        COUNT(*) FILTER (WHERE kind = 'visit' AND lang = 'hr')::int AS l_hr,
+        COUNT(*) FILTER (WHERE kind = 'visit' AND lang = 'en')::int AS l_en,
+        COALESCE(SUM((stats->'crashes'->>'skala')::int) FILTER (WHERE kind = 'play'), 0)::int AS c_skala,
+        COALESCE(SUM((stats->'crashes'->>'pes')::int) FILTER (WHERE kind = 'play'), 0)::int AS c_pes,
+        COALESCE(SUM((stats->'crashes'->>'skok')::int) FILTER (WHERE kind = 'play'), 0)::int AS c_skok,
+        COALESCE(SUM((stats->>'pena')::int) FILTER (WHERE kind = 'play'), 0)::int AS c_pena
+      FROM game_plays WHERE at > ${since}`;
+    const [o] = await sql`SELECT COUNT(*)::int AS orders, COALESCE(SUM(total_cents),0)::int AS revenue FROM orders
+      WHERE coupon_code IN ('GAME10','PLAY20') AND status <> 'preklicano' AND created_at > ${since}`;
+    const daily = await sql`SELECT to_char(date_trunc('day', at AT TIME ZONE 'Europe/Ljubljana'), 'YYYY-MM-DD') AS d,
+        COUNT(*) FILTER (WHERE kind = 'visit')::int AS visits, COUNT(*) FILTER (WHERE kind = 'play')::int AS games,
+        COUNT(*) FILTER (WHERE kind = 'claim')::int AS claims
+      FROM game_plays WHERE at > now() - interval '14 days' GROUP BY 1 ORDER BY 1`;
+    const games = await sql`SELECT g.id, g.score, g.lang, g.device, g.design, g.stats, g.at,
+        (SELECT c.email FROM game_plays c WHERE c.kind = 'claim' AND c.sid = g.sid AND g.sid IS NOT NULL ORDER BY c.at DESC LIMIT 1) AS email
+      FROM game_plays g WHERE g.kind = 'play' AND g.at > ${since} ORDER BY g.at DESC LIMIT 200`;
+    const claims = await sql`SELECT id, email, score, code, lang, mail_ok, at FROM game_plays WHERE kind = 'claim' ORDER BY at DESC LIMIT 300`;
+    return NextResponse.json({ ok: true, days, stats: { ...s, ...o }, daily, games, claims });
   }
   const [stats] = await sql`SELECT
       (SELECT COUNT(*) FROM subscribers WHERE unsubscribed_at IS NULL)::int AS active,

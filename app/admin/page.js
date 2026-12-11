@@ -3365,40 +3365,113 @@ function Subscribers() {
   );
 }
 
-/* igra Zimski surf: odigrane igre, prijave in kode */
+/* igra Zimski surf: obiski, odigrane igre, prijave in kode */
 function GamePlays() {
   const [d, setD] = useState(null);
-  useEffect(() => { getJSON("/api/admin/mail?view=igra").then((r) => setD(r || { ok: false })); }, []);
+  const [days, setDays] = useState(30);
+  const [view, setView] = useState("igre");
+  useEffect(() => { setD(null); getJSON(`/api/admin/mail?view=igra&days=${days}`).then((r) => setD(r || { ok: false })); }, [days]);
   const s = d?.stats || {};
-  const LANG = { sl: "🇸🇮 SL", hr: "🇭🇷 HR", en: "🇬🇧 EN" };
-  const box = (t, v, sub) => (<div className="adm-card" style={{ padding: "12px 16px", minWidth: 140, flex: "1 1 140px" }}><div className="muted" style={{ fontSize: 12 }}>{t}</div><div className="strong" style={{ fontSize: 24 }}>{v}</div>{sub && <div className="muted" style={{ fontSize: 12 }}>{sub}</div>}</div>);
+  const LANG = { sl: "🇸🇮", hr: "🇭🇷", en: "🇬🇧" };
+  const DEV = { telefon: "📱", racunalnik: "💻" };
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  const fmt = (t) => `${Math.floor((t || 0) / 60)}:${String((t || 0) % 60).padStart(2, "0")}`;
+  const box = (t, v, sub) => (<div className="adm-card" style={{ padding: "12px 16px", minWidth: 150, flex: "1 1 150px" }}><div className="muted" style={{ fontSize: 12 }}>{t}</div><div className="strong" style={{ fontSize: 24 }}>{v}</div>{sub && <div className="muted" style={{ fontSize: 12 }}>{sub}</div>}</div>);
+  const bar = (label, n, total, color) => (
+    <div key={label} style={{ display: "grid", gridTemplateColumns: "110px minmax(0,1fr) 60px", gap: 8, alignItems: "center", fontSize: 13, margin: "4px 0" }}>
+      <span>{label}</span>
+      <span style={{ background: "#eef0f3", borderRadius: 6, height: 12, overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${pct(n, total)}%`, background: color || "#e63946" }} /></span>
+      <span className="r strong">{n}</span>
+    </div>);
+  const daily = d?.daily || [];
+  const maxD = Math.max(1, ...daily.map((x) => x.visits));
+  const crashT = (s.c_skala || 0) + (s.c_pes || 0) + (s.c_skok || 0) + (s.c_pena || 0);
   return (
     <>
-      <div className="muted" style={{ marginBottom: 10 }}>Igra je na <a href="/sl/igra" target="_blank" rel="noreferrer">69slam.si/sl/igra</a> (tudi /hr/igra in /en/igra). Kdor doseže 1000 točk, dobi na e-mail kodo PLAY20 (−20 %), samo za neznižane izdelke in 1× na kupca. (GAME10 se ne podeljuje več, a koda iz že poslanih mailov še velja.) Kodi urejaš v zavihku Kode za popust.</div>
+      <div className="muted" style={{ marginBottom: 10 }}>Igra je na <a href="/sl/igra" target="_blank" rel="noreferrer">69slam.si/sl/igra</a> (tudi /hr/igra in /en/igra). Pri 1000 točkah igralec dobi na e-mail kodo PLAY20 (−20 %, samo neznižani izdelki, 1× na kupca).</div>
+      <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
+        {[7, 30, 90].map((n) => <button key={n} className={`adm-btn ${days === n ? "pri" : ""}`} onClick={() => setDays(n)}>Zadnjih {n} dni</button>)}
+      </div>
       {!d ? <div className="adm-empty">Nalagam …</div> : <>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
-          {box("Odigranih iger", s.games || 0, `zadnjih 7 dni: ${s.games7 || 0}`)}
-          {box("Povprečje / rekord", `${s.avg || 0} / ${s.best || 0}`, "točk")}
-          {box("Igralcev z e-mailom", s.players || 0, `GAME10: ${s.g10 || 0} · PLAY20: ${s.p20 || 0}`)}
+          {box("Obiski igre", s.visits || 0, `${s.visitors || 0} obiskovalcev`)}
+          {box("Začeli igrati", s.starts || 0, `${pct(s.starts, s.visits)} % obiskov`)}
+          {box("Odigrane igre", s.games || 0, `povprečno ${fmt(s.secs)} min`)}
+          {box("Dosegli 1000 točk", s.won || 0, `${pct(s.won, s.games)} % iger`)}
+          {box("Vpisali e-mail", s.players || 0, "dobili PLAY20")}
           {box("Naročila s kodo", s.orders || 0, eur(s.revenue || 0))}
         </div>
-        <div className="adm-card adm-scroll">
-          <table className="adm-tbl">
-            <thead><tr><th>E-mail</th><th className="r">Točke</th><th>Koda</th><th>Jezik</th><th>Mail</th><th>Kdaj</th></tr></thead>
-            <tbody>
-              {!(d.claims || []).length ? <tr><td colSpan={6} className="adm-empty">Še nihče ni zahteval kode.</td></tr> :
-               d.claims.map((c) => (
-                <tr key={c.id}>
-                  <td className="strong">{c.email}</td>
-                  <td className="r">{c.score}</td>
-                  <td><span className="adm-tag">{c.code}</span></td>
-                  <td className="muted">{LANG[c.lang] || c.lang}</td>
-                  <td>{c.mail_ok ? <span className="adm-tag sub">✓ poslan</span> : c.mail_ok === false ? <span className="adm-tag">napaka</span> : <span className="muted">že poslan</span>}</td>
-                  <td className="muted">{dShort(c.at)}</td>
-                </tr>))}
-            </tbody>
-          </table>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 12, marginBottom: 14 }}>
+          <div className="adm-card" style={{ padding: 14 }}>
+            <div className="strong" style={{ marginBottom: 8 }}>Zadnjih 14 dni</div>
+            {!daily.length ? <div className="muted">Še ni podatkov.</div> :
+              <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 110 }}>
+                {daily.map((x) => (
+                  <div key={x.d} title={`${x.d}: ${x.visits} obiskov, ${x.games} iger, ${x.claims} kod`} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 2, height: "100%", justifyContent: "flex-end" }}>
+                    <span style={{ fontSize: 10 }} className="muted">{x.visits}</span>
+                    <span style={{ width: "100%", maxWidth: 22, height: `${Math.max(3, (x.visits / maxD) * 80)}px`, background: "#e63946", borderRadius: 4 }} />
+                    <span style={{ fontSize: 10 }} className="muted">{x.d.slice(8)}.</span>
+                  </div>))}
+              </div>}
+            <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Rdeče: obiski igre na dan. Z miško nad stolpcem vidiš še igre in kode.</div>
+          </div>
+          <div className="adm-card" style={{ padding: 14 }}>
+            <div className="strong" style={{ marginBottom: 6 }}>Naprava in jezik</div>
+            {bar("📱 Telefon", s.phone || 0, s.visits)}{bar("💻 Računalnik", s.pc || 0, s.visits, "#0a0a0a")}
+            {bar("🇸🇮 Slovenščina", s.l_sl || 0, s.visits, "#2563eb")}{bar("🇭🇷 Hrvaščina", s.l_hr || 0, s.visits, "#2563eb")}{bar("🇬🇧 Angleščina", s.l_en || 0, s.visits, "#2563eb")}
+          </div>
+          <div className="adm-card" style={{ padding: 14 }}>
+            <div className="strong" style={{ marginBottom: 6 }}>Kje padejo</div>
+            {bar("🪨 Skala", s.c_skala || 0, crashT, "#6b7280")}{bar("🦈 Morski pes", s.c_pes || 0, crashT)}{bar("🤸 Skok", s.c_skok || 0, crashT, "#f59e0b")}{bar("🌊 Pena", s.c_pena || 0, crashT, "#06b6d4")}
+            <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Povprečje točk: {s.avg || 0} · rekord: {s.best || 0}</div>
+          </div>
         </div>
+        <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+          <button className={`adm-btn ${view === "igre" ? "pri" : ""}`} onClick={() => setView("igre")}>Vse igre ({(d.games || []).length})</button>
+          <button className={`adm-btn ${view === "kode" ? "pri" : ""}`} onClick={() => setView("kode")}>Poslane kode ({(d.claims || []).length})</button>
+        </div>
+        {view === "igre" ? (
+          <div className="adm-card adm-scroll">
+            <table className="adm-tbl">
+              <thead><tr><th>Kdaj</th><th className="r">Točke</th><th className="r">Čas</th><th className="r">Valovi</th><th className="r">Triki</th><th>Najboljši trik</th><th className="r">Žetoni</th><th>Padci</th><th></th><th>Kopalke</th><th>E-mail</th></tr></thead>
+              <tbody>
+                {!(d.games || []).length ? <tr><td colSpan={11} className="adm-empty">Še ni odigranih iger.</td></tr> :
+                 d.games.map((g) => { const t = g.stats || {}, c = t.crashes || {}; return (
+                  <tr key={g.id}>
+                    <td className="muted">{dShort(g.at)}</td>
+                    <td className="r strong" style={{ color: g.score >= 1000 ? "#16a34a" : undefined }}>{g.score}{g.score >= 1000 ? " 🎁" : ""}</td>
+                    <td className="r">{fmt(t.secs)}</td>
+                    <td className="r">{t.waves ?? "–"}</td>
+                    <td className="r">{t.tricks ?? "–"}</td>
+                    <td>{t.best || "–"}</td>
+                    <td className="r">{t.coins ?? "–"}</td>
+                    <td className="muted" style={{ whiteSpace: "nowrap" }}>{[c.skala ? `🪨${c.skala}` : "", c.pes ? `🦈${c.pes}` : "", c.skok ? `🤸${c.skok}` : "", t.pena ? `🌊${t.pena}` : ""].filter(Boolean).join(" ") || "–"}{t.quit ? " · prekinil" : ""}</td>
+                    <td>{DEV[g.device] || ""} {LANG[g.lang] || ""}</td>
+                    <td className="muted">{g.design || "–"}</td>
+                    <td>{g.email || <span className="muted">–</span>}</td>
+                  </tr>); })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="adm-card adm-scroll">
+            <table className="adm-tbl">
+              <thead><tr><th>E-mail</th><th className="r">Točke</th><th>Koda</th><th>Jezik</th><th>Mail</th><th>Kdaj</th></tr></thead>
+              <tbody>
+                {!(d.claims || []).length ? <tr><td colSpan={6} className="adm-empty">Še nihče ni zahteval kode.</td></tr> :
+                 d.claims.map((c) => (
+                  <tr key={c.id}>
+                    <td className="strong">{c.email}</td>
+                    <td className="r">{c.score}</td>
+                    <td><span className="adm-tag">{c.code}</span></td>
+                    <td className="muted">{LANG[c.lang] || c.lang}</td>
+                    <td>{c.mail_ok ? <span className="adm-tag sub">✓ poslan</span> : c.mail_ok === false ? <span className="adm-tag">napaka</span> : <span className="muted">že poslan</span>}</td>
+                    <td className="muted">{dShort(c.at)}</td>
+                  </tr>))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </>}
     </>
   );

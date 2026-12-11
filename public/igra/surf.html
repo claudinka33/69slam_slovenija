@@ -465,7 +465,7 @@ resetP();
 function clearAll(){for(let i=objs.length-1;i>=0;i--)delObj(i);for(const w of waves){scene.remove(w.lip);w.lip.geometry.dispose()}waves=[];for(let i=0;i<PN;i++)pl[i]=0}
 function newGame(){
  clearAll();resetP();lives=3;score=0;coins=0;got1=got2=false;shake=0;
- run={t:0,waves:0,tricks:0,best:'',air:0,maxV:0,tube:0};
+ run={t:0,waves:0,tricks:0,best:'',air:0,maxV:0,tube:0,cr:{skala:0,pes:0,skok:0},pena:0};
  spawnWave(true);nextW=9;
  for(let i=0;i<3;i++){const[x,z]=ringPos(40,80);add('rock',x,z)}
  for(let i=0;i<2;i++){const[x,z]=ringPos(40,80);add('shark',0,0,{cx:x,cz:z,rr:3+Math.random()*4,ang:Math.random()*TAU,sp:.45+Math.random()*.4})}
@@ -508,8 +508,9 @@ function readInput(dt){
 let msgT=0;function flash(t,cls){const m=$('msg');m.textContent=t;m.className='show '+(cls||'');clearTimeout(msgT);msgT=setTimeout(()=>m.className=cls||'',1500)}
 function addScore(n){score+=n}
 function leaveWave(msg){P.mode='paddle';P.w=null;P.v=Math.min(P.v*.6,6);if(msg)flash(msg)}
-function crash(msg){
+function crash(msg,why){
  if(P.inv>0&&P.mode!=='air')return;
+ if(run&&why)run.cr[why]=(run.cr[why]||0)+1;
  lives--;P.mode='wipe';P.wipeT=1.7;P.w=null;P.v=0;shake=1;
  splash(P.x,P.z,60,5);blip(90,.4,'triangle',.35);try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}
  flash(msg);hud();if(lives<=0){state='dying';endT=1.9}}
@@ -537,7 +538,7 @@ function physics(dt){
   const tb=inTube();if(tb&&state==='run'){addScore(22*dt);run.tube+=dt;if(!P.tube){flash(L('V cevi! +22/s','In the barrel! +22/s','U cijevi! +22/s'),'good');blip(392,.15,'sine',.2);setTimeout(()=>blip(587,.2,'sine',.2),100)}}P.tube=tb;
   run.maxV=Math.max(run.maxV,P.v);
   const a=(P.x-w.xc)/w.L,bk=brokenAt(w,P.x);
-  if(bk>.85){leaveWave(L('Pena te je ujela – poišči nov val','The whitewater got you – find a new wave','Pjena te uhvatila – nađi novi val'));P.v=0}
+  if(bk>.85){if(run)run.pena++;leaveWave(L('Pena te je ujela – poišči nov val','The whitewater got you – find a new wave','Pjena te uhvatila – nađi novi val'));P.v=0}
   else if(P.so>5.8){P.so=5.8;P.v*=1-dt*.8}
   else if(Math.abs(a)>.88&&Math.sign(fx2)===Math.sign(a)){P.h=-P.h;P.v=Math.max(P.v*.85,8);if(state==='run'){addScore(15);flash('Cutback +15','good');blip(700,.1,'sine',.15)}}
   else if(w.A<1.1)leaveWave(L('Val je izginil','The wave faded','Val je nestao'));
@@ -575,7 +576,7 @@ function land(){
   let nw=null;for(const w of waves){const d=P.z-w.zw,a=(P.x-w.xc)/w.L;if(d>-1.5&&d<8&&Math.abs(a)<.95&&brokenAt(w,P.x)<.5&&w.A>1.1){nw=w;break}}
   if(nw){P.mode='ride';P.w=nw;P.so=clamp(P.z-nw.zw,1,5);P.assist=1;P.v=clamp(Math.hypot(P.vx,P.vz-nw.vw)+3,8,20)}
   else{P.mode='paddle';P.v=Math.min(6,Math.hypot(P.vx,P.vz)*.5)}}
- else{P.spin=0;P.flip=0;crash(ef>=.85?L('Padec! Salta ni končana','Wipeout! Flip not finished','Pad! Salto nije završen'):L('Padec! Obrat ni končan','Wipeout! Spin not finished','Pad! Okret nije završen'))}}
+ else{P.spin=0;P.flip=0;crash(ef>=.85?L('Padec! Salta ni končana','Wipeout! Flip not finished','Pad! Salto nije završen'):L('Padec! Obrat ni končan','Wipeout! Spin not finished','Pad! Okret nije završen'),'skok')}}
 
 /* ---------- igra ---------- */
 function tick(dt){
@@ -600,7 +601,7 @@ function tick(dt){
   if(state!=='run'||P.mode==='wipe'||!o.g.visible)continue;
   const dx=o.x-P.x,dz=o.z-P.z,dy=o.g.position.y-py;
   if(o.type==='coin'||o.type==='box'){if(dx*dx+dz*dz+dy*dy*.5<o.r*o.r){o.got=true;if(o.type==='coin'){coins++;addScore(10);blip(1320,.12,'sine',.15)}else{addScore(50);flash('69SLAM BOX +50','gold');blip(660,.12,'sine',.2);setTimeout(()=>blip(990,.18,'sine',.2),90)}}}
-  else if(dx*dx+dz*dz<o.r*o.r&&(P.mode!=='air'||P.y-H(P.x,P.z)<.8)){if(P.inv<=0)crash(o.type==='rock'?L('Au, skala!','Ouch, a rock!','Au, stijena!'):L('Morski pes!','Shark!','Morski pas!'))}}
+  else if(dx*dx+dz*dz<o.r*o.r&&(P.mode!=='air'||P.y-H(P.x,P.z)<.8)){if(P.inv<=0)crash(o.type==='rock'?L('Au, skala!','Ouch, a rock!','Au, stijena!'):L('Morski pes!','Shark!','Morski pas!'),o.type==='rock'?'skala':'pes')}}
  if(state==='run'){
   const maxS=2+Math.min(4,Math.floor(run.t/30));
   if(nr<3){const[x,z]=ringPos(60,95);add('rock',x,z)}
@@ -673,11 +674,11 @@ function hint(){let t='';
 
 /* ---------- zasloni ---------- */
 if(coarse){const hs=$('hint').style;hs.bottom='auto';hs.top='max(150px,calc(env(safe-area-inset-top) + 140px))'}
-function startGame(){$('claimBtn').hidden=true;audioInit();newGame();state='run';$('menu').hidden=true;$('end').hidden=true;$('paused').hidden=true;$('hud').hidden=false;$('hint').hidden=false;$('pad').hidden=!coarse;lastHint=''}
+function startGame(){$('claimBtn').hidden=true;audioInit();newGame();track('start');state='run';$('menu').hidden=true;$('end').hidden=true;$('paused').hidden=true;$('hud').hidden=false;$('hint').hidden=false;$('pad').hidden=!coarse;lastHint=''}
 function pause(){if(state!=='run')return;state='pause';$('paused').hidden=false;for(const k in keys)keys[k]=false}
 function toMenu(){$('claimBtn').hidden=true;state='menu';$('menu').hidden=false;$('end').hidden=true;$('paused').hidden=true;$('hud').hidden=true;$('hint').hidden=true;$('pad').hidden=true;menuScene()}
 function showEnd(){
- state='end';$('claimBtn').hidden=true;const s=Math.floor(score);if(LIVE)try{fetch('/api/igra',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'end',score:s,lang:LANG})}).catch(()=>{})}catch(_){}if(s>best){best=s;ls.set('ff69surfBest',s)}showBest();
+ state='end';$('claimBtn').hidden=true;const s=Math.floor(score);track('end',{score:s,secs:Math.round(run.t),waves:run.waves,tricks:run.tricks,best:run.best||null,coins,tube:Math.round(run.tube),crashes:run.cr,pena:run.pena,lives});if(s>best){best=s;ls.set('ff69surfBest',s)}showBest();
  $('hud').hidden=true;$('hint').hidden=true;$('pad').hidden=true;$('end').hidden=false;$('fs').textContent=s;
  $('got').hidden=true;$('er').textContent='';
  const w=$('won');if(s>=T2){const p=20;w.className='won';w.textContent=L('Odklenjeno: −','Unlocked: −','Otključano: −')+p+' %';$('cd').textContent=p===20?'PLAY20':'GAME10';$('claim').hidden=false}
@@ -687,10 +688,13 @@ function showEnd(){
  $('prodName').textContent=PRINTS[design].name;$('prodImg').style.backgroundImage=`url(${PRINTS[design].src})`}
 $('designs').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;design=+b.dataset.i;ls.set('ff69surfD',design);
  document.querySelectorAll('#designs .opt').forEach(x=>x.classList.toggle('on',x===b));mShort.map=printTex[design];mShort.needsUpdate=true});
-$('play').onclick=startGame;$('again').onclick=startGame;$('toMenu').onclick=toMenu;$('quit').onclick=toMenu;
+$('play').onclick=startGame;$('again').onclick=startGame;$('toMenu').onclick=toMenu;$('quit').onclick=()=>{if(state==='pause'&&run)track('end',{score:Math.floor(score),secs:Math.round(run.t),waves:run.waves,tricks:run.tricks,best:run.best||null,coins,tube:Math.round(run.tube),crashes:run.cr,pena:run.pena,lives,quit:true});toMenu()};
 $('pz').onclick=pause;$('claimBtn').onclick=()=>{if(state==='run'||state==='pause'){$('paused').hidden=true;showEnd()}};$('finish').onclick=()=>{$('paused').hidden=true;showEnd()};$('resume').onclick=()=>{state='run';$('paused').hidden=true};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-const LIVE=/69slam|vercel\.app$/.test(location.hostname);if(LIVE)document.querySelectorAll('.prv').forEach(x=>x.hidden=true);
+const LIVE=/69slam|vercel\.app$/.test(location.hostname);
+const SID=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+function track(type,extra){if(!LIVE)return;try{fetch('/api/igra',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({type,sid:SID,lang:LANG,device:coarse?'telefon':'racunalnik',design:PRINTS[design].name},extra||{}))}).catch(()=>{})}catch(_){}}
+track('visit');if(LIVE)document.querySelectorAll('.prv').forEach(x=>x.hidden=true);
 $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=$('em').value.trim();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){$('er').textContent=L('Vpiši veljaven e-mail.','Enter a valid e-mail.','Upiši ispravnu e-mail adresu.');return}
  if(!$('gd').checked){$('er').textContent=L('Za kodo potrdi prejemanje e-novic.','To get the code, agree to receive e-mails.','Za kod potvrdi primanje e-novosti.');return}
@@ -698,7 +702,7 @@ $('fm').addEventListener('submit',async e=>{e.preventDefault();const v=$('em').v
  const done=()=>{$('sentTo').textContent=v;$('claim').hidden=true;$('got').hidden=false;blip(880,.15,'sine',.2);setTimeout(()=>blip(1320,.2,'sine',.2),120)};
  if(!LIVE){done();return}
  btn.disabled=true;btn.textContent=L('Pošiljam …','Sending …','Šaljem …');
- try{const r=await fetch('/api/igra',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:v,score:Math.floor(score),consent:true,lang:LANG})});const j=await r.json().catch(()=>({}));
+ try{const r=await fetch('/api/igra',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:v,score:Math.floor(score),consent:true,lang:LANG,sid:SID})});const j=await r.json().catch(()=>({}));
   if(j.ok)done();else $('er').textContent=j.message||L('Nekaj ni šlo. Poskusi znova.','Something went wrong. Try again.','Nešto nije u redu. Pokušaj ponovno.')}catch(_){$('er').textContent=L('Ni povezave. Poskusi znova.','No connection. Try again.','Nema veze. Pokušaj ponovno.')}
  btn.disabled=false;btn.textContent=lab});
 
