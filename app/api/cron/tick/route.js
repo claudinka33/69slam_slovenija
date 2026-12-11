@@ -21,7 +21,7 @@ export async function GET() {
     WHERE (settings.value->>'at')::timestamptz < now() - interval '4 minutes'
     RETURNING key`;
   if (!lock) return NextResponse.json({ ok: true, skipped: "prezgodaj" });
-  const campaign = await processCampaigns(400).catch((e) => ({ error: String(e?.message || e) }));
+  const campaign = await processCampaigns(1500).catch((e) => ({ error: String(e?.message || e) }));
   const jobs = await processJobs(40).catch((e) => ({ error: String(e?.message || e) }));
   const furs = await fursRetry(20).catch((e) => ({ error: String(e?.message || e) }));
   const posta = await postaPoll(8).catch((e) => ({ error: String(e?.message || e) }));
