@@ -100,7 +100,7 @@ kbd{display:inline-block;min-width:22px;padding:0 5px;border-radius:6px;backgrou
 #pad .pv button.up{background:rgba(230,57,70,.8)}
 #pad .pv button.on{background:var(--r);transform:scale(.94)}
 #pad small{font-size:12px;font-weight:800;line-height:1;margin-top:-2px;text-transform:uppercase}
-#pad .lr{align-items:flex-end}#pad .lr button{width:min(25vw,130px);height:min(46vh,340px);background:none;display:flex;align-items:flex-end;justify-content:center}
+#pad .lr{align-items:flex-end}#pad .lr button{width:min(34vw,210px);height:min(55vh,420px);background:none;display:flex;align-items:flex-end;justify-content:center}
 #pad .dot{width:78px;height:78px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(10,10,10,.5);display:grid;place-items:center}
 #pad .lr button.on .dot{background:var(--r);transform:scale(.94)}
 </style>
@@ -120,7 +120,7 @@ kbd{display:inline-block;min-width:22px;padding:0 5px;border-radius:6px;backgrou
 <div id="hint" hidden></div>
 <div id="joy" hidden><div id="knob"></div></div>
 <div id="pad" hidden>
- <div class="pg pv"><button data-k="ArrowUp" class="up" aria-label="Veslaj"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg><small id="padUp">Veslaj</small></button><button data-k="ArrowDown" aria-label="Zavri"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg><small id="padDn">Zavri</small></button></div>
+ <div class="pg pv"><button data-k="ArrowUp" class="up" aria-label="Veslaj"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg><small id="padUp">Veslaj</small></button></div>
  <div class="pg lr"><button data-k="ArrowLeft" aria-label="Levo"><span class="dot"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span></button><button data-k="ArrowRight" aria-label="Desno"><span class="dot"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button></div>
 </div>
 
@@ -661,7 +661,7 @@ function hint(){let t='';
   if(near&&nd<22)t=-Math.cos(P.h)>-.35?L('Drži smer – val te bo ujel!','Hold your line – the wave will pick you up!','Drži smjer – val će te uhvatiti!'):L('Obrni se stran od vala','Turn away from the wave','Okreni se od vala');
   else t=run&&run.waves?L('Poišči naslednji val na radarju in veslaj k njemu','Find the next wave on the radar and paddle to it','Pronađi sljedeći val na radaru i veslaj do njega'):L('Val prihaja od spredaj. Ko je blizu, se obrni in veslaj','A wave is coming from ahead. When it is close, turn around and paddle','Val dolazi sprijeda. Kad je blizu, okreni se i veslaj')}
  if(t!==lastHint){lastHint=t;$('hint').textContent=t}
- const up=$('padUp'),dn=$('padDn');up.textContent=P.mode==='air'?L('Salto','Flip','Salto'):P.mode==='ride'?L('Pumpaj','Pump','Pumpaj'):L('Veslaj','Paddle','Veslaj');dn.textContent=P.mode==='air'?L('Salto','Flip','Salto'):L('Zavri','Brake','Koči')}
+ const up=$('padUp'),dn=null;up.textContent=P.mode==='air'?L('Salto','Flip','Salto'):P.mode==='ride'?L('Pumpaj','Pump','Pumpaj'):L('Veslaj','Paddle','Veslaj')}
 
 /* ---------- zasloni ---------- */
 if(coarse){const hs=$('hint').style;hs.bottom='auto';hs.top='max(150px,calc(env(safe-area-inset-top) + 140px))'}
